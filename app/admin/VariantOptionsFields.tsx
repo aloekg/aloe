@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Plus, X } from "lucide-react";
 import Button from "@/components/Button";
 import {
+  formatValue,
   guessValue,
   MAX_VARIANT_VALUE,
   parseVariantOptions,
@@ -60,6 +61,9 @@ export default function VariantOptionsFields({ name, initial, onChange }: Props)
           <input
             value={row.value}
             maxLength={MAX_VARIANT_VALUE}
+            onBlur={() =>
+              update(rows.map((r, j) => (j === i ? { ...r, value: formatValue(r.attribute, r.value) } : r)))
+            }
             onChange={(e) => update(rows.map((r, j) => (j === i ? { ...r, value: e.target.value } : r)))}
             aria-label={row.attribute}
             className={inp}

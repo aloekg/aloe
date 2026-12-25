@@ -6,7 +6,14 @@ import Image from "next/image";
 import Button from "@/components/Button";
 import Currency from "@/components/Currency";
 import { MIN_QUERY, useProductAutocomplete } from "@/hooks/useProductAutocomplete";
-import { attributesOf, guessValue, MAX_VARIANT_VALUE, VARIANT_ATTRIBUTES, type VariantAttribute } from "@/lib/variants";
+import {
+  attributesOf,
+  formatValue,
+  guessValue,
+  MAX_VARIANT_VALUE,
+  VARIANT_ATTRIBUTES,
+  type VariantAttribute,
+} from "@/lib/variants";
 import { getVariantDraft, saveVariantGroup, type VariantDraft, type VariantDraftMember } from "./actions";
 import { adminInputCls as inp } from "./admin-ui";
 import AdminDrawer from "./AdminDrawer";
@@ -277,6 +284,7 @@ export default function VariantsDrawer({ ids, onClose, onSaved }: Props) {
                       maxLength={MAX_VARIANT_VALUE}
                       list={`variant-${attribute}`}
                       onChange={(e) => setValue(m.id, attribute, e.target.value)}
+                      onBlur={(e) => setValue(m.id, attribute, formatValue(attribute, e.target.value))}
                       className={inp}
                     />
                   </label>

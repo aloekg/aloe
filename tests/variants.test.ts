@@ -3,6 +3,7 @@ import {
   buildVariantRows,
   cartName,
   compareValues,
+  formatValue,
   guessValue,
   validateVariantGroup,
   type Variant,
@@ -83,6 +84,28 @@ describe("a value shared by the group", () => {
       1,
     );
     expect(scent.choices.every((c) => c.exact)).toBe(true);
+  });
+});
+
+describe("formatValue", () => {
+  it.each(["750мл", "750 мл", "750  МЛ", " 750 ml ", "750 мл."])("stores %j as one spelling", (typed) => {
+    expect(formatValue("Объём", typed)).toBe("750 мл");
+  });
+
+  it("tidies other sizes and leaves words alone", () => {
+    expect(formatValue("Объём", "1.5л")).toBe("1,5 л");
+    expect(formatValue("Вес", "125гр")).toBe("125 г");
+    expect(formatValue("Количество", "30")).toBe("30 шт");
+    expect(formatValue("Объём", "2х250 мл")).toBe("2х250 мл");
+    expect(formatValue("Аромат", "  Морская   свежесть ")).toBe("Морская свежесть");
+  });
+
+  it("is required to have a unit for a volume", () => {
+    const result = validateVariantGroup([
+      { id: 1, options: { Объём: "750" } },
+      { id: 2, options: { Объём: "250 мл" } },
+    ]);
+    expect(result).toEqual({ ok: false, error: "Объём: укажите мл или л" });
   });
 });
 
