@@ -1,23 +1,25 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus, X } from "lucide-react";
+import { Plus, Search, X } from "lucide-react";
 import Image from "next/image";
 import Button from "@/components/Button";
 import Currency from "@/components/Currency";
-import {
-  attributesOf,
-  guessValue,
-  MAX_VARIANT_ATTRIBUTES,
-  MAX_VARIANT_VALUE,
-  VARIANT_ATTRIBUTES,
-  type VariantAttribute,
-} from "@/lib/variants";
+import { MIN_QUERY, useProductAutocomplete } from "@/hooks/useProductAutocomplete";
+import { attributesOf, guessValue, MAX_VARIANT_VALUE, VARIANT_ATTRIBUTES, type VariantAttribute } from "@/lib/variants";
 import { getVariantDraft, saveVariantGroup, type VariantDraft, type VariantDraftMember } from "./actions";
 import { adminInputCls as inp } from "./admin-ui";
 import AdminDrawer from "./AdminDrawer";
 
 type Props = { ids: number[]; onClose: () => void; onSaved: () => void };
+
+/** Empty values of the given attributes are read from the product name where it states them. */
+function fillFromNames(members: VariantDraftMember[], attributes: VariantAttribute[]): VariantDraftMember[] {
+  return members.map((m) => ({
+    ...m,
+    options: Object.fromEntries(attributes.map((a) => [a, m.options[a] || guessValue(a, m.name)])),
+  }));
+}
 
 export default function VariantsDrawer({ ids, onClose, onSaved }: Props) {
   const [members, setMembers] = useState<VariantDraftMember[] | null>(null);
@@ -26,6 +28,8 @@ export default function VariantsDrawer({ ids, onClose, onSaved }: Props) {
   const [removed, setRemoved] = useState<number[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [query, setQuery] = useState("");
+  const { results } = useProductAutocomplete(query, 30);
 
   // The selection is fixed for as long as the drawer is open.
   const [requested] = useState(ids);
@@ -35,14 +39,29 @@ export default function VariantsDrawer({ ids, onClose, onSaved }: Props) {
     getVariantDraft(requested).then((result) => {
       if (cancelled) return;
       if (!result.ok) return setError(result.error);
-      setMembers(result.draft.members);
+      const found = attributesOf(result.draft.members);
+      setMembers(fillFromNames(result.draft.members, found));
       setSuggestions(result.draft.suggestions);
-      setAttributes(attributesOf(result.draft.members));
+      setAttributes(found);
     });
     return () => {
       cancelled = true;
     };
   }, [requested]);
+
+  /** Brings the product in with its own values, and its group if it has one. */
+  async function addMember(id: number) {
+    setQuery("");
+    setError("");
+    const result = await getVariantDraft([id]);
+    if (!result.ok) return setError(result.error);
+    const added = result.draft.members.filter((a) => !members!.some((m) => m.id === a.id));
+    const all = [...members!, ...added];
+    const next = VARIANT_ATTRIBUTES.filter((a) => attributes.includes(a) || all.some((m) => m.options[a] != null));
+    setAttributes(next);
+    setMembers(fillFromNames(all, next));
+    setRemoved((list) => list.filter((r) => !added.some((a) => a.id === r)));
+  }
 
   function setValue(id: number, attribute: VariantAttribute, value: string) {
     setMembers((prev) => prev!.map((m) => (m.id === id ? { ...m, options: { ...m.options, [attribute]: value } } : m)));
@@ -145,7 +164,7 @@ export default function VariantsDrawer({ ids, onClose, onSaved }: Props) {
                 </datalist>
               </div>
             ))}
-            {attributes.length < MAX_VARIANT_ATTRIBUTES && (
+            {free.length > 0 && (
               <Button
                 type="button"
                 onClick={() => chooseAttribute(free[0])}
@@ -153,6 +172,46 @@ export default function VariantsDrawer({ ids, onClose, onSaved }: Props) {
               >
                 <Plus className="w-3.5 h-3.5" /> Добавить
               </Button>
+            )}
+          </div>
+
+          <div>
+            <p className="text-xs font-medium text-gray-600 mb-1">Добавить товар в группу</p>
+            <div className="relative">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-500" />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Название товара"
+                aria-label="Добавить товар в группу"
+                className={`${inp} pl-8!`}
+              />
+            </div>
+            {query.length >= MIN_QUERY && (
+              <ul className="mt-1 max-h-60 overflow-y-auto rounded-lg border border-gray-300">
+                {results
+                  .filter((p) => !members.some((m) => m.id === p.id))
+                  .map((p) => (
+                    <li key={p.id}>
+                      <Button
+                        type="button"
+                        onClick={() => addMember(p.id)}
+                        className="w-full flex items-center gap-2 px-2 py-1.5 text-left text-sm hover:bg-gray-50"
+                      >
+                        <span className="relative w-8 h-8 shrink-0">
+                          <Image
+                            src={p.thumbnail_url || p.image_url}
+                            alt=""
+                            fill
+                            sizes="32px"
+                            className="object-contain"
+                          />
+                        </span>
+                        <span className="line-clamp-2">{p.name}</span>
+                      </Button>
+                    </li>
+                  ))}
+              </ul>
             )}
           </div>
 

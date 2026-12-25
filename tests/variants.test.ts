@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { buildVariantRows, compareValues, guessValue, validateVariantGroup, type Variant } from "@/lib/variants";
+import {
+  buildVariantRows,
+  cartName,
+  compareValues,
+  guessValue,
+  validateVariantGroup,
+  type Variant,
+} from "@/lib/variants";
 
 const variant = (id: number, options: Variant["options"]): Variant => ({
   id,
@@ -49,7 +56,7 @@ describe("validateVariantGroup", () => {
       ],
     ],
     [
-      "three attributes",
+      "three differing attributes",
       [
         { id: 1, options: { Аромат: "а", Цвет: "б", Объём: "1 л" } },
         { id: 2, options: { Аромат: "в", Цвет: "г", Объём: "2 л" } },
@@ -57,6 +64,41 @@ describe("validateVariantGroup", () => {
     ],
   ])("rejects %s", (_, members) => {
     expect(validateVariantGroup(members).ok).toBe(false);
+  });
+});
+
+describe("a value shared by the group", () => {
+  const members = [
+    { id: 1, options: { Аромат: "Лимон", Объём: "500 мл" } },
+    { id: 2, options: { Аромат: "Яблоко" } },
+  ];
+
+  it("need not be filled in on every product", () => {
+    expect(validateVariantGroup(members).ok).toBe(true);
+  });
+
+  it("does not make a button look unavailable", () => {
+    const [scent] = buildVariantRows(
+      members.map((m) => variant(m.id, m.options)),
+      1,
+    );
+    expect(scent.choices.every((c) => c.exact)).toBe(true);
+  });
+});
+
+describe("cartName", () => {
+  it("adds only what the name leaves out", () => {
+    expect(cartName("Средство для стекол, 500 мл", { Аромат: "Лимон", Объём: "500мл" })).toBe(
+      "Средство для стекол, 500 мл (Лимон)",
+    );
+    expect(cartName("Cottage Ананас & Кокос, 750 мл", { Аромат: "Ананас и кокос", Объём: "750 мл" })).toBe(
+      "Cottage Ананас & Кокос, 750 мл",
+    );
+    expect(cartName("Гель с ароматом лимона, 1,5 л", { Аромат: "Лимон", Объём: "1,5 л" })).toBe(
+      "Гель с ароматом лимона, 1,5 л",
+    );
+    expect(cartName("Молочко 250 мл", { Объём: "50 мл" })).toBe("Молочко 250 мл (50 мл)");
+    expect(cartName("Мыло", null)).toBe("Мыло");
   });
 });
 

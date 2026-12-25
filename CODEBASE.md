@@ -648,11 +648,13 @@ a response the route caches for a day (`revalidate = 86400`).
 **Category page virtual scroll:** `/catalog/[slug]` renders all subcategory sections on one page using `VirtualCategoryContent` (`@tanstack/react-virtual` window virtualizer). `SubcategoryFilter` shows pills that jump to sections. The two are decoupled via module-level singletons: `lib/section-scroll.ts` (imperative scroll command) and `lib/active-section.ts` (pub/sub for the visible section id) — no shared React state or prop drilling needed.
 
 **Product variants** (scent, volume…) are separate products linked by `products.variant_group` (uuid),
-each with `variant_options` (`{"Аромат":"Ваниль","Объём":"250 мл"}`, a CHECK keeps the two columns
-set together). Price, photo, cart, orders, reviews and URL stay per product; `VariantPicker` on the
+each with `variant_options` (`{"Аромат":"Ваниль","Объём":"250 мл"}`). The options describe the
+product itself and are edited in the product drawer («Характеристики»), grouped or not; a CHECK only
+requires them of a grouped one. `cartName()` appends to a cart or order line whatever the options say
+and the name does not. Price, photo, cart, orders, reviews and URL stay per product; `VariantPicker` on the
 product page and in the quick view only offers the siblings. Lists still show every variant as its
-own card. Attribute names come from a fixed list in `lib/variants.ts` (values are free text), at
-most two per group. The admin selects products in `/admin/products` → «Объединить в варианты»
+own card. Attribute names come from a fixed list in `lib/variants.ts` (values are free text), at most
+two of them differing within a group. The admin selects products in `/admin/products` → «Объединить в варианты»
 (`VariantsDrawer`, `getVariantDraft` / `saveVariantGroup`). The siblings are cached per group
 (`getCachedProductVariants`, tags `products` and `variants-<group>`). On the full product page the
 buttons are plain `<a>`: a `<Link>` would be intercepted into the quick view. In the sheet they are

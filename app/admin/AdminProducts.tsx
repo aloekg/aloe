@@ -5,6 +5,7 @@ import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Button from "@/components/Button";
 import Pagination from "@/components/Pagination";
+import { parseVariantOptions } from "@/lib/variants";
 import type { ProductRecord } from "@/types";
 import {
   bulkUpdateProducts,
@@ -35,6 +36,7 @@ const empty: ProductInput = {
   brand_id: null,
   seo_text: null,
   search_keywords: null,
+  variant_options: null,
   published: true,
 };
 
@@ -111,6 +113,7 @@ export default function AdminProducts({
       brand_id: p.brand_id ?? null,
       seo_text: p.seo_text ?? null,
       search_keywords: p.search_keywords ?? null,
+      variant_options: parseVariantOptions(p.variant_options),
       published: p.published ?? false,
     });
     setError("");
@@ -140,7 +143,7 @@ export default function AdminProducts({
     setEditing((prev) => (prev ? { ...prev, image_url: result.url, thumbnail_url: result.thumbnailUrl } : prev));
   }
 
-  async function save() {
+  async function save(then?: (id: number) => void) {
     if (!editing) return;
     setSaving(true);
     setError("");
@@ -152,6 +155,7 @@ export default function AdminProducts({
     }
     close();
     router.refresh();
+    then?.(result.id);
   }
 
   async function handleDelete(id: number) {
@@ -281,15 +285,8 @@ export default function AdminProducts({
           onClose={close}
           onChange={set}
           onFileSelect={handleImageFile}
-          onSave={save}
-          onVariants={
-            products.some((p) => p.id === editing.id && p.variant_group)
-              ? () => {
-                  setVariantIds([editing.id!]);
-                  close();
-                }
-              : undefined
-          }
+          onSave={() => save()}
+          onVariants={editing.id ? () => save((id) => setVariantIds([id])) : undefined}
         />
       )}
 

@@ -26,6 +26,7 @@ import { createClient } from "@/lib/supabase-server";
 import { CONTACT_LIMITS, normalizeText } from "@/lib/text";
 import {
   attributesOf,
+  MAX_VARIANT_VALUE,
   MAX_VARIANTS,
   parseVariantOptions,
   validateVariantGroup,
@@ -362,6 +363,7 @@ export type ProductInput = {
   brand_id?: number | null;
   seo_text?: string | null;
   search_keywords?: string | null;
+  variant_options?: VariantOptions | null;
   published?: boolean;
 };
 
@@ -379,6 +381,7 @@ const PRODUCT_FIELDS = [
   "brand_id",
   "seo_text",
   "search_keywords",
+  "variant_options",
   "published",
 ] as const satisfies readonly (keyof ProductInput)[];
 
@@ -392,18 +395,48 @@ export async function upsertProduct(
   const fields = pick(data, PRODUCT_FIELDS);
   if ("search_keywords" in fields) fields.search_keywords = normalizeText(fields.search_keywords, 1000) || null;
 
+  if ("variant_options" in fields) {
+    const options = parseVariantOptions(fields.variant_options);
+    if (Object.values(options).some((v) => v.length > MAX_VARIANT_VALUE)) {
+      return { ok: false, error: "Слишком длинное значение характеристики" };
+    }
+    fields.variant_options = Object.keys(options).length ? options : null;
+  }
+
   if (data.id) {
     const { data: before } = await db
       .from("products")
-      .select("name, price, old_price, image_url, thumbnail_url, category_id, label, brand_id, published")
+      .select(
+        "name, price, old_price, image_url, thumbnail_url, category_id, label, brand_id, published, variant_group",
+      )
       .eq("id", data.id)
       .maybeSingle();
+
+    // A grouped product's characteristics are its buttons: the group must still hold together.
+    const group = before?.variant_group;
+    if (group && "variant_options" in fields) {
+      const siblings = await db.from("products").select("id, variant_options").eq("variant_group", group);
+      if (siblings.error) return { ok: false, error: siblings.error.message };
+      if (siblings.data.length > 1) {
+        const checked = validateVariantGroup(
+          siblings.data.map((p) => ({
+            id: p.id,
+            options: parseVariantOptions(p.id === data.id ? fields.variant_options : p.variant_options),
+          })),
+        );
+        if (!checked.ok) return { ok: false, error: `Варианты: ${checked.error}` };
+      } else if (!fields.variant_options) {
+        return { ok: false, error: "Сначала уберите товар из вариантов" };
+      }
+    }
 
     const { error } = await db.from("products").update(fields).eq("id", data.id);
     if (error) return { ok: false, error: error.message };
 
     // Own tag always; the catalogue tag only when a card or list order changes (ISR write budget).
     updateTag(productTag(data.id));
+    // Cards carry the options only for the cart name, so they may lag a TTL rather than expire `products`.
+    if (group) updateTag(variantTag(group));
     if (!before || touchesListings(before, fields)) updateTag("products");
     revalidatePath(`/product/${data.id}`);
     return { ok: true, id: data.id };
@@ -547,10 +580,7 @@ export async function saveVariantGroup(
 
   let failure: string | null = null;
   if (cleared.length) {
-    const { error } = await db
-      .from("products")
-      .update({ variant_group: null, variant_options: null })
-      .in("id", cleared);
+    const { error } = await db.from("products").update({ variant_group: null }).in("id", cleared);
     failure = error?.message ?? null;
   }
   for (const member of grouped) {

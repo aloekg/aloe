@@ -13,6 +13,7 @@ import {
 import { getCachedProduct, getCachedProductReviews, getCachedProductVariants } from "@/lib/cached-queries";
 import { LABEL_MAP } from "@/lib/constants";
 import { REVIEWS_PREVIEW } from "@/lib/reviews";
+import { cartName } from "@/lib/variants";
 import type { ProductRow } from "@/types";
 import { withBrandName } from "@/types";
 
@@ -90,7 +91,7 @@ export default async function ProductModalPage({ params }: { params: Promise<{ i
             <AddToCart
               product={{
                 id: product.id,
-                name: product.name,
+                name: cartName(product.name, product.variant_options),
                 price: product.price,
                 image_url: cartImage,
               }}
@@ -132,7 +133,7 @@ export default async function ProductModalPage({ params }: { params: Promise<{ i
             <AddToCart
               product={{
                 id: product.id,
-                name: product.name,
+                name: cartName(product.name, product.variant_options),
                 price: product.price,
                 image_url: cartImage,
               }}

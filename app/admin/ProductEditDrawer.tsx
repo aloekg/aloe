@@ -6,6 +6,7 @@ import { Field, adminInputCls as inp } from "./admin-ui";
 import AdminDrawer from "./AdminDrawer";
 import DescriptionImageButton from "./DescriptionImageButton";
 import ImageDropzone from "./ImageDropzone";
+import VariantOptionsFields from "./VariantOptionsFields";
 
 const LABELS = [
   { value: "", label: "Нет" },
@@ -24,7 +25,7 @@ type Props = {
   onChange: <K extends keyof ProductInput>(key: K, value: ProductInput[K]) => void;
   onFileSelect: (file: File) => void;
   onSave: () => void;
-  /** Set for a product that belongs to a variant group. */
+  /** Saves, then opens the variants drawer. Set for a product that already exists. */
   onVariants?: () => void;
 };
 
@@ -76,12 +77,6 @@ export default function ProductEditDrawer({
     >
       <ImageDropzone imageUrl={editing.image_url} uploading={uploading} onFileSelect={onFileSelect} />
 
-      {onVariants && (
-        <button type="button" onClick={onVariants} className="text-sm text-green-700 hover:underline cursor-pointer">
-          Настроить варианты этого товара →
-        </button>
-      )}
-
       <Field label="Название *">
         {(id) => (
           <input
@@ -93,6 +88,23 @@ export default function ProductEditDrawer({
           />
         )}
       </Field>
+
+      <VariantOptionsFields
+        name={editing.name}
+        initial={editing.variant_options}
+        onChange={(options) => onChange("variant_options", options)}
+      />
+
+      {onVariants && (
+        <button
+          type="button"
+          onClick={onVariants}
+          disabled={saving || uploading}
+          className="text-sm text-green-700 hover:underline cursor-pointer disabled:opacity-50"
+        >
+          Сохранить и добавить варианты →
+        </button>
+      )}
 
       <Field label="Производитель">
         {(id) => (
