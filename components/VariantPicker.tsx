@@ -16,10 +16,10 @@ export default function VariantPicker({ variants, currentId, inSheet }: Props) {
 
   return (
     <div className="space-y-3 mb-5">
-      {rows.map(({ title, pictured, current, choices }) => (
-        <div key={title}>
+      {rows.map(({ attribute, pictured, current, choices }) => (
+        <div key={attribute}>
           <p className="text-sm text-gray-500 mb-1.5">
-            {title}: <span className="text-gray-900 font-medium">{current}</span>
+            {attribute}: <span className="text-gray-900 font-medium">{current}</span>
           </p>
           <ul className="flex flex-wrap gap-2">
             {choices.map(({ value, variant, selected, exact }) => {
