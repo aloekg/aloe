@@ -184,15 +184,20 @@ export function buildVariantRows(variants: Variant[], currentId: number): Varian
 
 // «250 мл» and «250мл», «Ананас & Кокос» and «Ананас и кокос» must compare equal.
 function words(text: string): string[] {
-  return text
-    .toLowerCase()
-    .replace(/ё/g, "е")
-    .replace(/&/g, " и ")
-    .replace(/(\d),(\d)/g, "$1.$2")
-    .replace(/(\d)\s+(мл|кг|гр|л|г|шт)(?![а-я])/g, "$1$2")
-    .split(/[^a-zа-я0-9.]+/)
-    .map((w) => w.replace(/^\.+|\.+$/g, ""))
-    .filter((w) => w.length > 1);
+  return (
+    text
+      .toLowerCase()
+      .replace(/ё/g, "е")
+      .replace(/&/g, " и ")
+      // «белья2,75 л» — a missing space must not hide the size.
+      .replace(/([а-яa-z]{2})(\d)/g, "$1 $2")
+      .replace(/(\d),(\d)/g, "$1.$2")
+      .replace(/(\d)\s+(мл|кг|гр|л|г|шт)(?![а-я])/g, "$1$2")
+      .replace(/(\d)гр(?![а-я])/g, "$1г")
+      .split(/[^a-zа-я0-9.]+/)
+      .map((w) => w.replace(/^\.+|\.+$/g, ""))
+      .filter((w) => w.length > 1)
+  );
 }
 
 /** Whether the name already states the value, allowing for a Russian ending («лимона» for «Лимон»). */
