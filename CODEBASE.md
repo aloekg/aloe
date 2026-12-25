@@ -654,7 +654,8 @@ requires them of a grouped one. `cartName()` appends to a cart or order line wha
 and the name does not. Price, photo, cart, orders, reviews and URL stay per product; `VariantPicker` on the
 product page and in the quick view only offers the siblings. Lists still show every variant as its
 own card. Attribute names come from a fixed list in `lib/variants.ts` (values are free text), at most three of
-them differing within a group, a row of buttons each. «Вид», «Цвет», «Аромат» come first and each
+them differing within a group, a row of buttons each (a value the whole group shares is shown too, as
+one selected button). «Вид», «Цвет», «Аромат» come first and each
 narrows the rows under it (on «Белое» only its scents); sizes are all shown, dashed where the
 combination does not exist. The admin selects products in `/admin/products` → «Объединить в варианты»
 (`VariantsDrawer`, `getVariantDraft` / `saveVariantGroup`). The siblings are cached per group

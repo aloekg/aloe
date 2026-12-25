@@ -62,10 +62,16 @@ export function attributesOf(members: { options: VariantOptions }[]): VariantAtt
   return VARIANT_ATTRIBUTES.filter((a) => members.some((m) => m.options[a] != null));
 }
 
-/** The attributes that make a row of buttons — those that differ — top row first. */
+// Top row first: what the photo shows, then the sizes.
+const inRowOrder = (attributes: VariantAttribute[]) => [
+  ...KIND.filter((a) => attributes.includes(a)),
+  ...attributes.filter((a) => !KIND.includes(a)),
+];
+
+/** The attributes that tell the members apart, top row first. */
 function rowsOf(members: { options: VariantOptions }[]): VariantAttribute[] {
   const differing = attributesOf(members).filter((a) => new Set(members.flatMap((m) => m.options[a] ?? [])).size > 1);
-  return [...KIND.filter((a) => differing.includes(a)), ...differing.filter((a) => !KIND.includes(a))];
+  return inRowOrder(differing);
 }
 
 export type VariantMemberInput = { id: number; options: VariantOptions };
@@ -170,7 +176,8 @@ export type VariantRow = {
 export function buildVariantRows(variants: Variant[], currentId: number): VariantRow[] {
   const current = variants.find((v) => v.id === currentId);
   if (!current || variants.length < 2) return [];
-  const rows = rowsOf(variants);
+  // A value the whole group shares is still shown, as its one button: it says what the product is.
+  const rows = inRowOrder(attributesOf(variants));
 
   return rows.flatMap((attribute, index) => {
     const selected = current.options[attribute];

@@ -115,6 +115,16 @@ describe("kind, scent and size", () => {
   });
 });
 
+describe("a value the group shares", () => {
+  it("is still a row, with its one button", () => {
+    const variants = [variant(1, { Аромат: "Лаванда", Вес: "810 г" }), variant(2, { Аромат: "Лаванда", Вес: "900 г" })];
+    expect(buildVariantRows(variants, 1).map((r) => [r.attribute, r.choices.map((c) => c.value)])).toEqual([
+      ["Аромат", ["Лаванда"]],
+      ["Вес", ["810 г", "900 г"]],
+    ]);
+  });
+});
+
 describe("formatValue", () => {
   it.each(["750мл", "750 мл", "750  МЛ", " 750 ml ", "750 мл."])("stores %j as one spelling", (typed) => {
     expect(formatValue("Объём", typed)).toBe("750 мл");
@@ -195,9 +205,12 @@ describe("buildVariantRows", () => {
     expect(volume.choices[1].variant.id).toBe(2);
   });
 
-  it("shows no row for an attribute with a single value, and nothing for a lone product", () => {
+  it("keeps the row of a value the pair shares, and shows nothing for a lone product", () => {
     const sameVolume = [variants[0], variants[2]];
-    expect(buildVariantRows(sameVolume, 1).map((r) => r.attribute)).toEqual(["Аромат"]);
+    expect(buildVariantRows(sameVolume, 1).map((r) => [r.attribute, r.choices.length])).toEqual([
+      ["Аромат", 2],
+      ["Объём", 1],
+    ]);
     expect(buildVariantRows([variants[0]], 1)).toEqual([]);
   });
 });
