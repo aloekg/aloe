@@ -12,12 +12,25 @@ type Props = {
   saving: boolean;
   onSave: () => void;
   saveDisabled?: boolean;
+  saveLabel?: string;
+  savingLabel?: string;
   error?: string;
   wide?: boolean;
   children: React.ReactNode;
 };
 
-export default function AdminDrawer({ title, onClose, saving, onSave, saveDisabled, error, wide, children }: Props) {
+export default function AdminDrawer({
+  title,
+  onClose,
+  saving,
+  onSave,
+  saveDisabled,
+  saveLabel = "Сохранить",
+  savingLabel = "Сохранение...",
+  error,
+  wide,
+  children,
+}: Props) {
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
 
@@ -62,7 +75,7 @@ export default function AdminDrawer({ title, onClose, saving, onSave, saveDisabl
 
         <div className="px-6 py-4 border-t border-gray-200 sticky bottom-0 bg-white">
           <Button variant="primary" size="lg" onClick={onSave} disabled={saving || saveDisabled} className="w-full">
-            {saving ? "Сохранение..." : "Сохранить"}
+            {saving ? savingLabel : saveLabel}
           </Button>
         </div>
       </div>

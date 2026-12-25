@@ -57,5 +57,11 @@ export function useDebouncedSearch(initial: string, onSearch: (value: string) =>
     onSearch("");
   }
 
-  return { value, onChange, clear };
+  // Empties the box only, for a caller that rewrites the URL itself.
+  function reset() {
+    setValue("");
+    if (timer.current) clearTimeout(timer.current);
+  }
+
+  return { value, onChange, clear, reset };
 }
