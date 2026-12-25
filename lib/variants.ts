@@ -219,16 +219,21 @@ export function buildVariantRows(variants: Variant[], currentId: number): Varian
   if (!current || variants.length < 2) return [];
   // A value the whole group shares is still shown, as its one button: it says what the product is.
   const rows = inRowOrder(attributesOf(variants));
+  // Photos in one row only — the same pack twice says nothing and costs a phone two lines. The first of
+  // these that offers a choice gets them.
+  const photoRow = (["Цвет", "Аромат", "Вид"] as const).find(
+    (a) => new Set(variants.flatMap((v) => v.options[a] ?? [])).size > 1,
+  );
 
   return rows.flatMap((attribute, index) => {
     const selected = current.options[attribute];
     if (!selected) return [];
-    const pictured = KIND.includes(attribute);
+    const narrowed = KIND.includes(attribute);
     const same = (v: Variant, a: VariantAttribute) => v.options[a] === current.options[a];
     const fits = (v: Variant) => rows.slice(0, index).every((a) => same(v, a));
     // A row above outweighs any number of rows below.
     const score = (v: Variant) => rows.reduce((sum, a, i) => sum + (same(v, a) ? 2 ** (rows.length - i) : 0), 0);
-    const pool = pictured ? variants.filter(fits) : variants;
+    const pool = narrowed ? variants.filter(fits) : variants;
     const values = [...new Set(pool.flatMap((v) => v.options[attribute] ?? []))].sort(compareValues);
 
     const choices = values.map((value) => {
@@ -238,7 +243,7 @@ export function buildVariantRows(variants: Variant[], currentId: number): Varian
           : variants.filter((v) => v.options[attribute] === value).sort((a, b) => score(b) - score(a))[0];
       return { value, variant, selected: value === selected, exact: fits(variant) };
     });
-    return [{ attribute, pictured, current: selected, choices }];
+    return [{ attribute, pictured: attribute === photoRow, current: selected, choices }];
   });
 }
 
