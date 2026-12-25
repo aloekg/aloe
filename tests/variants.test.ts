@@ -57,10 +57,10 @@ describe("validateVariantGroup", () => {
       ],
     ],
     [
-      "three differing attributes",
+      "three rows",
       [
-        { id: 1, options: { Аромат: "а", Цвет: "б", Объём: "1 л" } },
-        { id: 2, options: { Аромат: "в", Цвет: "г", Объём: "2 л" } },
+        { id: 1, options: { Аромат: "а", Вес: "1 кг", Объём: "1 л" } },
+        { id: 2, options: { Аромат: "в", Вес: "2 кг", Объём: "2 л" } },
       ],
     ],
   ])("rejects %s", (_, members) => {
@@ -84,6 +84,30 @@ describe("a value shared by the group", () => {
       1,
     );
     expect(scent.choices.every((c) => c.exact)).toBe(true);
+  });
+});
+
+describe("kind and scent", () => {
+  const members = [
+    { id: 1, options: { Вид: "Белое", Аромат: "Горная свежесть", Вес: "3 кг" } },
+    { id: 2, options: { Вид: "Белое", Аромат: "Горная свежесть", Вес: "9 кг" } },
+    { id: 3, options: { Вид: "Цветное", Вес: "3 кг" } },
+    { id: 4, options: { Вид: "Белое и цветное", Аромат: "Лимон", Вес: "3 кг" } },
+  ];
+
+  it("share one row, and a product may name only one of them", () => {
+    expect(validateVariantGroup(members).ok).toBe(true);
+    const [kind, weight] = buildVariantRows(
+      members.map((m) => variant(m.id, m.options)),
+      1,
+    );
+    expect(kind.title).toBe("Вид, аромат");
+    expect(kind.choices.map((c) => [c.value, c.exact])).toEqual([
+      ["Белое · Горная свежесть", true],
+      ["Белое и цветное · Лимон", true],
+      ["Цветное", true],
+    ]);
+    expect(weight.title).toBe("Вес");
   });
 });
 
@@ -168,7 +192,7 @@ describe("buildVariantRows", () => {
 
   it("shows no row for an attribute with a single value, and nothing for a lone product", () => {
     const sameVolume = [variants[0], variants[2]];
-    expect(buildVariantRows(sameVolume, 1).map((r) => r.attribute)).toEqual(["Аромат"]);
+    expect(buildVariantRows(sameVolume, 1).map((r) => r.title)).toEqual(["Аромат"]);
     expect(buildVariantRows([variants[0]], 1)).toEqual([]);
   });
 });
