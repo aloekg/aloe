@@ -1,26 +1,30 @@
 "use server";
 
 import { revalidatePath, updateTag } from "next/cache";
+import { after } from "next/server";
 import sharp from "sharp";
 import { productTag, touchesListings } from "@/lib/cache-tags";
-import { DELIVERY_OPTIONS, LABEL_MAP, ORDER_STATUS, purchaseCountDelta } from "@/lib/constants";
+import { LABEL_MAP, ORDER_STATUS, purchaseCountDelta } from "@/lib/constants";
 import { generateInvoicePdf, type InvoiceItem } from "@/lib/invoice";
-import { sendNewOrderEmail } from "@/lib/mailer";
+import { sendOrderNotification } from "@/lib/order-notification";
 import {
+  isCustomOrderItem,
   isManualDeliveryCost,
   itemsTotalOf,
-  money,
   normalizeOrderItems,
   priceOrder,
+  publishedPriceLookup,
   validateDeliveryInput,
   validateOrderItems,
   type OrderItemInput,
 } from "@/lib/order-pricing";
+import { buildRepeatLines, isSamePhone, type RepeatDraft, type RepeatOrderInput } from "@/lib/repeat-order";
 import { REVIEW_STATUS } from "@/lib/reviews";
 import { adminRole } from "@/lib/roles";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { createClient } from "@/lib/supabase-server";
-import { getOrderForNotification, markOrderNotified } from "@/services/order.service";
+import { CONTACT_LIMITS, normalizeText } from "@/lib/text";
+import { insertOrder } from "@/services/order.service";
 import { deleteReview, setReviewStatus } from "@/services/review.service";
 import type { OrderItem } from "@/types";
 
@@ -239,44 +243,99 @@ export async function downloadInvoice(orderId: number): Promise<{ ok: true; base
 
 export async function resendOrderNotification(orderId: number): Promise<{ ok: true } | { ok: false; error: string }> {
   await assertAdmin();
+  const result = await sendOrderNotification(adminDb(), orderId);
+  if (result.ok) revalidatePath("/admin/orders");
+  return result;
+}
+
+export async function getRepeatDraft(
+  orderId: number,
+): Promise<{ ok: true; draft: RepeatDraft } | { ok: false; error: string }> {
+  await assertAdmin();
   const db = adminDb();
 
-  const { data: order, error } = await getOrderForNotification(db, orderId);
-  if (error) return { ok: false, error: error.message };
-  if (!order) return { ok: false, error: "Заказ не найден" };
+  const { data: order, error } = await db
+    .from("orders")
+    .select("customer_name, customer_phone, customer_address, comment, items, delivery_type, delivery_cost")
+    .eq("id", orderId)
+    .maybeSingle();
+  if (error || !order) return { ok: false, error: "Заказ не найден" };
 
-  const items = normalizeOrderItems((order.items ?? []) as OrderItemInput[]);
-  const itemsTotal = itemsTotalOf(items);
-  const deliveryCost = order.delivery_cost ?? 0;
-  const deliveryLabel = DELIVERY_OPTIONS.find((o) => o.id === order.delivery_type)?.label ?? order.delivery_type ?? "—";
-
-  const payload = {
-    orderId: String(order.id),
-    name: order.customer_name ?? "",
-    phone: order.customer_phone ?? "",
-    address: order.customer_address ?? "",
-    comment: order.comment ?? "",
-    items,
-    itemsTotal,
-    deliveryLabel,
-    deliveryCost,
-    total: order.total ?? money(itemsTotal + deliveryCost),
-  };
-
+  const stored = (order.items ?? []) as OrderItemInput[];
+  const ids = stored.filter((i) => !isCustomOrderItem(i)).map((i) => i.id);
+  let products;
   try {
-    const pdf = await generateInvoicePdf({
-      ...payload,
-      createdAt: order.created_at ? new Date(order.created_at) : new Date(),
-    });
-    const result = await sendNewOrderEmail(payload, pdf);
-    if (!result.sent) return { ok: false, error: result.reason ?? "Не удалось отправить" };
+    products = ids.length ? await publishedPriceLookup(db)(ids) : [];
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "Не удалось отправить" };
+    console.error("[admin] repeat order lookup failed", err);
+    return { ok: false, error: "Не удалось получить цены из каталога" };
   }
 
-  await markOrderNotified(db, orderId);
+  return {
+    ok: true,
+    draft: {
+      name: order.customer_name ?? "",
+      phone: order.customer_phone ?? "",
+      address: order.customer_address ?? "",
+      previousComment: order.comment ?? "",
+      deliveryType: order.delivery_type,
+      previousManualCost: isManualDeliveryCost(order.delivery_cost, order.delivery_type, itemsTotalOf(stored))
+        ? order.delivery_cost
+        : null,
+      ...buildRepeatLines(stored, products),
+    },
+  };
+}
+
+export async function createRepeatOrder(
+  sourceId: number,
+  input: RepeatOrderInput,
+): Promise<{ ok: true; orderId: number } | { ok: false; error: string }> {
+  await assertAdmin();
+  const db = adminDb();
+
+  const name = normalizeText(input.name, CONTACT_LIMITS.name);
+  const phone = normalizeText(input.phone, CONTACT_LIMITS.phone);
+  const address = normalizeText(input.address, CONTACT_LIMITS.address);
+  const comment = normalizeText(input.comment, 1000);
+  if (!name || !phone || !address) return { ok: false, error: "Заполните имя, телефон и адрес доставки" };
+  if (phone.replace(/\D/g, "").length < 9) return { ok: false, error: "Укажите корректный номер телефона" };
+
+  const invalid = validateOrderItems(input.items) ?? validateDeliveryInput(input.deliveryType, input.costOverride);
+  if (invalid) return { ok: false, error: invalid };
+
+  const { data: source, error: fetchError } = await db
+    .from("orders")
+    .select("user_id, customer_phone")
+    .eq("id", sourceId)
+    .maybeSingle();
+  if (fetchError || !source) return { ok: false, error: "Исходный заказ не найден" };
+
+  const items = normalizeOrderItems(input.items);
+  const pricing = priceOrder(items, input.deliveryType, input.costOverride);
+
+  const { data, error } = await insertOrder(db, {
+    // A changed phone may be another person: their order must not land in this account's history.
+    userId: isSamePhone(source.customer_phone, phone) ? (source.user_id ?? undefined) : undefined,
+    name,
+    phone,
+    address,
+    comment,
+    items,
+    total: pricing.total,
+    deliveryType: input.deliveryType,
+    deliveryCost: pricing.deliveryCost,
+  });
+  if (error || !data) return { ok: false, error: error?.message ?? "Не удалось создать заказ" };
+
+  // After the response: the order is committed, and a slow SMTP server must not invite a second click.
+  after(async () => {
+    const result = await sendOrderNotification(db, data.id);
+    if (!result.ok) console.error(`[admin] order ${data.id} was NOT notified: ${result.error}`);
+  });
+
   revalidatePath("/admin/orders");
-  return { ok: true };
+  return { ok: true, orderId: data.id };
 }
 
 export type ProductInput = {

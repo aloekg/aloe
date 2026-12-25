@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { FaWhatsapp } from "react-icons/fa";
-import { Download, Pencil, Search, X } from "lucide-react";
+import { Download, Pencil, Repeat, Search, X } from "lucide-react";
 import Button from "@/components/Button";
 import Currency from "@/components/Currency";
 import Pagination from "@/components/Pagination";
@@ -16,6 +16,7 @@ import { fetchInvoiceFile } from "./invoice-file";
 import OrderDeliveryEditor from "./OrderDeliveryEditor";
 import OrderItemsEditor from "./OrderItemsEditor";
 import OrderStatusSelect from "./OrderStatusSelect";
+import RepeatOrderDrawer from "./RepeatOrderDrawer";
 import ShareInvoiceButton from "./ShareInvoiceButton";
 import { useAdminListNav, useDebouncedSearch } from "./useAdminListNav";
 
@@ -57,6 +58,23 @@ export default function AdminOrders({
   const show = useToast((s) => s.show);
   const [resending, setResending] = useState<number | null>(null);
   const [notified, setNotified] = useState<Record<number, boolean>>({});
+
+  const [repeatingId, setRepeatingId] = useState<number | null>(null);
+  // Their email leaves after the response, so "not confirmed" would be premature until a reload.
+  const [sending, setSending] = useState<Set<number>>(() => new Set());
+
+  const closeRepeat = useCallback(() => setRepeatingId(null), []);
+
+  function handleRepeated(newOrderId: number) {
+    setRepeatingId(null);
+    setSending((prev) => new Set(prev).add(newOrderId));
+    show(`Заказ #${newOrderId} создан`, "success");
+    // Back to the unfiltered first page, where the new order is on top.
+    if (q || statusFilter || page > 1) {
+      search.reset();
+      navigate({ q: "", status: "" });
+    }
+  }
 
   async function handleResend(orderId: number) {
     setResending(orderId);
@@ -184,7 +202,7 @@ export default function AdminOrders({
                 <div className="min-w-0 space-y-0.5">
                   <p className="font-mono text-xs text-gray-500">#{order.id}</p>
                   <p className="text-xs text-gray-500">{date}</p>
-                  {!(order.notified_at || notified[order.id]) && (
+                  {!(order.notified_at || notified[order.id] || sending.has(order.id)) && (
                     <div className="my-1.5 flex w-fit flex-wrap items-center gap-x-2 gap-y-0.5 rounded border border-amber-200 bg-amber-50 px-2 py-1 text-xs text-amber-700">
                       <span>Отправка письма не подтверждена</span>
                       <Button
@@ -255,6 +273,13 @@ export default function AdminOrders({
                     <Download className="w-3.5 h-3.5" /> Накладная
                   </Button>
                   <ShareInvoiceButton orderId={order.id} revision={invoiceRevision} />
+                  <Button
+                    type="button"
+                    onClick={() => setRepeatingId(order.id)}
+                    className="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700"
+                  >
+                    <Repeat className="w-3.5 h-3.5" /> Повторить
+                  </Button>
                   {chatHref && (
                     <a
                       href={chatHref}
@@ -304,6 +329,10 @@ export default function AdminOrders({
           );
         })}
       </div>
+
+      {repeatingId != null && (
+        <RepeatOrderDrawer orderId={repeatingId} onClose={closeRepeat} onCreated={handleRepeated} />
+      )}
 
       <Pagination page={page} totalPages={totalPages} onPageChange={(p) => navigate({ page: p })} />
     </>

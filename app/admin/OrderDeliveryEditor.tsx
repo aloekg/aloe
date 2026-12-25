@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import Button from "@/components/Button";
-import Currency from "@/components/Currency";
-import { DELIVERY_OPTIONS, deliveryFreeNote, getDeliveryCost } from "@/lib/constants";
+import { DELIVERY_OPTIONS } from "@/lib/constants";
 import { isManualDeliveryCost, parsePriceInput } from "@/lib/order-pricing";
 import { updateOrderDelivery } from "./actions";
+import DeliveryFields from "./DeliveryFields";
 
 type Props = {
   orderId: number;
@@ -31,13 +31,6 @@ export default function OrderDeliveryEditor({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  const tariff = getDeliveryCost(type, itemsTotal);
-
-  function toggleManual(next: boolean) {
-    setManual(next);
-    if (next && !parsePriceInput(cost)) setCost(String(deliveryCost || tariff));
-  }
-
   async function handleSave() {
     let override: number | null = null;
     if (manual) {
@@ -61,53 +54,16 @@ export default function OrderDeliveryEditor({
 
   return (
     <div className="my-1.5 space-y-2 rounded-lg border border-gray-200 p-2">
-      <select
-        value={type}
-        onChange={(e) => setType(e.target.value)}
-        aria-label="Способ доставки"
-        className="w-full border border-gray-500 rounded-lg px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-green-700"
-      >
-        {DELIVERY_OPTIONS.map((option) => (
-          <option key={option.id} value={option.id}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-
-      <label className="flex items-center gap-2 text-sm text-gray-600">
-        <input
-          type="checkbox"
-          checked={manual}
-          onChange={(e) => toggleManual(e.target.checked)}
-          className="accent-green-600"
-        />
-        Указать стоимость вручную
-      </label>
-
-      {manual ? (
-        <div className="flex items-center gap-2 text-sm">
-          <input
-            type="text"
-            inputMode="decimal"
-            value={cost}
-            onChange={(e) => setCost(e.target.value)}
-            aria-label="Стоимость доставки"
-            className="w-24 text-right border border-gray-500 rounded-lg px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-green-700"
-          />
-          <Currency />
-        </div>
-      ) : (
-        <p className="text-sm text-gray-500">
-          Рассчитано:{" "}
-          {tariff > 0 ? (
-            <>
-              {tariff} <Currency />
-            </>
-          ) : (
-            deliveryFreeNote(type)
-          )}
-        </p>
-      )}
+      <DeliveryFields
+        type={type}
+        onTypeChange={setType}
+        manual={manual}
+        onManualChange={setManual}
+        cost={cost}
+        onCostChange={setCost}
+        itemsTotal={itemsTotal}
+        fallbackCost={deliveryCost}
+      />
 
       <div className="flex flex-wrap items-center justify-end gap-2">
         {error && <span className="mr-auto text-xs text-red-600">{error}</span>}
