@@ -424,9 +424,11 @@ export async function upsertProduct(
             options: parseVariantOptions(p.id === data.id ? fields.variant_options : p.variant_options),
           })),
         );
-        if (!checked.ok) return { ok: false, error: `Варианты: ${checked.error}` };
+        if (!checked.ok) {
+          return { ok: false, error: `Варианты: ${checked.error}. Или нажмите «Убрать из вариантов».` };
+        }
       } else if (!fields.variant_options) {
-        return { ok: false, error: "Сначала уберите товар из вариантов" };
+        return { ok: false, error: "Сначала нажмите «Убрать из вариантов»" };
       }
     }
 
@@ -597,6 +599,21 @@ export async function saveVariantGroup(
     revalidatePath(`/product/${id}`);
   }
   return failure ? { ok: false, error: failure } : { ok: true };
+}
+
+/** Takes one product out of its group; a group left with a single member is dissolved. */
+export async function leaveVariantGroup(id: number): Promise<{ ok: true } | { ok: false; error: string }> {
+  await assertAdmin();
+  const db = adminDb();
+  const product = await db.from("products").select("variant_group").eq("id", id).maybeSingle();
+  if (product.error) return { ok: false, error: product.error.message };
+  const group = product.data?.variant_group;
+  if (!group) return { ok: true };
+
+  const members = await db.from("products").select("id").eq("variant_group", group);
+  if (members.error) return { ok: false, error: members.error.message };
+  const rest = members.data.map((m) => m.id).filter((m) => m !== id);
+  return saveVariantGroup([], rest.length === 1 ? [id, rest[0]] : [id]);
 }
 
 export type CategoryInput = {
