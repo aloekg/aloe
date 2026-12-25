@@ -9,6 +9,7 @@ import Pagination from "./Pagination";
 import ProductCard from "./ProductCard";
 import ProductFilterBar from "./ProductFilterBar";
 import ProductGrid from "./ProductGrid";
+import SearchLogger from "./SearchLogger";
 import Title from "./Title";
 
 export const SEARCH_PAGE_SIZE = 24;
@@ -62,6 +63,8 @@ export default async function SearchResults({
   // Pagination must carry every active filter, or page 2 shows a different result set.
   return (
     <MainContainer>
+      {/* The query itself only: a page turn or a filter is not another search. */}
+      {page === 1 && !filtered && <SearchLogger query={q} />}
       <div className={className}>
         <Title>
           Результаты поиска: <span className="text-green-700">«{q}»</span>

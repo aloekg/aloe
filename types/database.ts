@@ -256,6 +256,8 @@ export type Database = {
           purchase_count: number
           rating_count: number
           rating_sum: number
+          search_keywords: string | null
+          search_text: string | null
           seo_text: string | null
           thumbnail_url: string | null
         }
@@ -277,6 +279,8 @@ export type Database = {
           purchase_count?: number
           rating_count?: number
           rating_sum?: number
+          search_keywords?: string | null
+          search_text?: never
           seo_text?: string | null
           thumbnail_url?: string | null
         }
@@ -298,6 +302,8 @@ export type Database = {
           purchase_count?: number
           rating_count?: number
           rating_sum?: number
+          search_keywords?: string | null
+          search_text?: never
           seo_text?: string | null
           thumbnail_url?: string | null
         }
@@ -360,6 +366,27 @@ export type Database = {
           hits?: number
           key?: string
           window_start?: string
+        }
+        Relationships: []
+      }
+      search_queries: {
+        Row: {
+          created_at: string
+          id: number
+          query: string
+          results: number
+        }
+        Insert: {
+          created_at?: string
+          id?: never
+          query: string
+          results: number
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          query?: string
+          results?: number
         }
         Relationships: []
       }
@@ -431,6 +458,38 @@ export type Database = {
           p_window: string
         }
         Returns: boolean
+      }
+      search_products: {
+        Args: { fuzzy?: boolean; phrase?: string; terms: string[] }
+        Returns: {
+          brand_id: number | null
+          category: string | null
+          category_id: number | null
+          created_at: string | null
+          description: string | null
+          external_id: string | null
+          id: number
+          image_url: string
+          label: string | null
+          name: string
+          old_price: number | null
+          price: number
+          product_url: string | null
+          published: boolean
+          purchase_count: number
+          rating_count: number
+          rating_sum: number
+          search_keywords: string | null
+          search_text: string | null
+          seo_text: string | null
+          thumbnail_url: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "products"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }

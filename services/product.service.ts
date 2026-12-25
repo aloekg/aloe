@@ -1,6 +1,7 @@
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 import { loadAllPages } from "@/lib/db";
 import type { SortValue } from "@/lib/page-params";
+import { searchPhrase, searchTerms } from "@/lib/search-terms";
 import type { ProductListItem, ProductListRow } from "@/types";
 import { withBrandName } from "@/types";
 import type { Database } from "@/types/database";
@@ -156,6 +157,19 @@ export async function getCategoryProducts(
   return byCategory;
 }
 
+type SearchArgs = { terms: string[]; fuzzy: boolean; phrase: string };
+
+// Exact stems first; a near match only when they find nothing at all. Decided before any filter,
+// so narrowing by price cannot switch the meaning of the query.
+export async function resolveSearch(supabase: SupabaseClient<Database>, query: string): Promise<SearchArgs> {
+  const terms = searchTerms(query);
+  const phrase = searchPhrase(query);
+  if (terms.length === 0) return { terms, phrase, fuzzy: false };
+  const { count, error } = await supabase.rpc("search_products", { terms }, { count: "exact" }).select("id").limit(1);
+  if (error) console.error(`[search] ${error.message}`);
+  return { terms, phrase, fuzzy: !error && count === 0 };
+}
+
 // Filters in SQL on purpose: uncached, and the page count comes from this COUNT.
 export async function searchProducts(
   supabase: SupabaseClient<Database>,
@@ -171,24 +185,21 @@ export async function searchProducts(
 ) {
   const { brandIds = [], page, pageSize = 24, priceMin = null, priceMax = null, sort = "name" } = options;
   const from = (page - 1) * pageSize;
+  const args = await resolveSearch(supabase, query);
 
-  let q = supabase
-    .from("products")
-    .select(LIST_COLUMNS, COUNT)
-    .eq("published", true)
-    .ilike("name", `%${escapeLike(query)}%`);
+  let q = supabase.rpc("search_products", args, COUNT).select(LIST_COLUMNS);
 
   if (brandIds.length > 0) q = q.in("brand_id", brandIds);
   if (priceMin != null) q = q.gte("price", priceMin);
   if (priceMax != null) q = q.lte("price", priceMax);
 
-  // id last in every order as a tiebreak, so pages never overlap or skip.
-  if (sort === "price_asc" || sort === "price_desc") q = q.order("price", { ascending: sort === "price_asc" });
-  else if (sort === "popular") q = q.order("purchase_count", { ascending: false });
-  else if (sort === "newest") q = q.order("created_at", { ascending: false });
-  else q = q.order("name");
+  // The default order is the function's own: name matches first. Otherwise id breaks ties between pages.
+  if (sort === "price_asc" || sort === "price_desc")
+    q = q.order("price", { ascending: sort === "price_asc" }).order("id");
+  else if (sort === "popular") q = q.order("purchase_count", { ascending: false }).order("id");
+  else if (sort === "newest") q = q.order("created_at", { ascending: false }).order("id");
 
-  const res = await q.order("id").range(from, from + pageSize - 1);
+  const res = await q.range(from, from + pageSize - 1);
   return toList("search", res);
 }
 
@@ -197,14 +208,14 @@ const BRAND_FACET_MAX_PAGES = 5;
 export async function getBrandIdsForSearch(supabase: SupabaseClient<Database>, query: string): Promise<number[]> {
   const pageSize = 1000;
   const ids = new Set<number>();
+  const args = await resolveSearch(supabase, query);
 
   for (let page = 0; page < BRAND_FACET_MAX_PAGES; page++) {
     const from = page * pageSize;
     const { data, error } = await supabase
-      .from("products")
-      .select("brand_id")
-      .eq("published", true)
-      .ilike("name", `%${escapeLike(query)}%`)
+      .rpc("search_products", args)
+      // id too: a function result can only be ordered by what is selected.
+      .select("brand_id, id")
       .not("brand_id", "is", null)
       .order("brand_id")
       .order("id")
@@ -256,13 +267,16 @@ export async function getProductsByLabelPaginated(
 }
 
 export async function searchProductsAutocomplete(supabase: SupabaseClient<Database>, query: string, limit = 6) {
-  const { data, error } = await supabase
-    .from("products")
-    .select("id, name, price, image_url, thumbnail_url, category_id")
-    .eq("published", true)
-    .ilike("name", `%${escapeLike(query)}%`)
-    .order("id")
-    .limit(limit);
+  const terms = searchTerms(query);
+  if (terms.length === 0) return [];
+  const find = (fuzzy: boolean) =>
+    supabase
+      .rpc("search_products", { terms, fuzzy, phrase: searchPhrase(query) })
+      .select("id, name, price, image_url, thumbnail_url, category_id")
+      .limit(limit);
+
+  let { data, error } = await find(false);
+  if (!error && data?.length === 0) ({ data, error } = await find(true));
   if (error) console.error(`[autocomplete] ${error.message}`);
   return data ?? [];
 }

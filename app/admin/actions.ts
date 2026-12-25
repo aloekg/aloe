@@ -351,6 +351,7 @@ export type ProductInput = {
   description?: string | null;
   brand_id?: number | null;
   seo_text?: string | null;
+  search_keywords?: string | null;
   published?: boolean;
 };
 
@@ -367,6 +368,7 @@ const PRODUCT_FIELDS = [
   "description",
   "brand_id",
   "seo_text",
+  "search_keywords",
   "published",
 ] as const satisfies readonly (keyof ProductInput)[];
 
@@ -378,6 +380,7 @@ export async function upsertProduct(
 
   if (data.label != null && !Object.hasOwn(LABEL_MAP, data.label)) return { ok: false, error: "Неизвестная метка" };
   const fields = pick(data, PRODUCT_FIELDS);
+  if ("search_keywords" in fields) fields.search_keywords = normalizeText(fields.search_keywords, 1000) || null;
 
   if (data.id) {
     const { data: before } = await db
