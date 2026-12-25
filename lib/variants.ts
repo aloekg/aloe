@@ -7,7 +7,9 @@ export type VariantAttribute = (typeof VARIANT_ATTRIBUTES)[number];
 // machine. Listed under «Характеристики», in this order.
 export const INFO_ATTRIBUTES = [
   "Тип средства",
+  "Тип товара",
   "Назначение",
+  "Материал",
   "Тип белья",
   "Тип стирки",
   "Особенности",
@@ -42,6 +44,32 @@ export const INFO_CHOICES: Partial<Record<Attribute, readonly string[]>> = {
     "Салфетки",
     "Подвеска",
     "Брусок",
+    "Аэрозоль",
+    "Диффузор",
+    "Автоматический освежитель",
+    "Сменный баллон",
+    "Мелок",
+  ],
+  "Тип товара": [
+    "Губка",
+    "Щётка",
+    "Ёршик",
+    "Салфетка",
+    "Тряпка",
+    "Насадка для швабры",
+    "Совок и щётка",
+    "Перчатки",
+    "Мусорный пакет",
+    "Пакет",
+    "Сумка",
+    "Пищевая плёнка",
+    "Фольга",
+    "Пергамент",
+    "Батарейки",
+    "Свечи",
+    "Крючки",
+    "Посуда и кухонные принадлежности",
+    "Декор и свет",
   ],
   Назначение: [
     "Посуда",
@@ -61,7 +89,28 @@ export const INFO_CHOICES: Partial<Record<Attribute, readonly string[]>> = {
     "Запахи",
     "Следы клея",
     "Кожа",
+    "Воздух",
+    "Насекомые",
+    "Руки",
+    "Электроника",
+    "Автомобиль",
+    "Сад",
     "Универсальное",
+  ],
+  Материал: [
+    "Микрофибра",
+    "Поролон",
+    "Металл",
+    "Меламин",
+    "Латекс",
+    "Винил",
+    "Винил и нитрил",
+    "Нетканое полотно",
+    "Алюминий",
+    "Пластик",
+    "Стекло",
+    "Дерево",
+    "Парафин",
   ],
   "Тип белья": [
     "Белое",
@@ -305,7 +354,9 @@ function words(text: string): string[] {
 }
 
 /** Whether the name already states the value, allowing for a Russian ending («лимона» for «Лимон»). */
-function states(name: string[], value: string): boolean {
+function states(name: string[], value: string, raw: string): boolean {
+  // A glove size is one letter, which `words()` drops as noise.
+  if (/^[sml]$/i.test(value)) return new RegExp(`(^|[^a-zа-яё])${value}([^a-zа-яё]|$)`, "i").test(raw);
   const wanted = words(value);
   return (
     wanted.length > 0 &&
@@ -331,7 +382,7 @@ export function cartName(name: string, rawOptions: unknown): string {
   // The same amount in another unit is stated too: «3000г» says «3 кг».
   const sizes = [...name.matchAll(new RegExp(SIZE_PATTERN, "gi"))].map((m) => amount(m[0]));
   const missing = VARIANT_ATTRIBUTES.flatMap((a) => options[a] ?? []).filter(
-    (v) => !states(stated, v) && !(amount(v) != null && sizes.includes(amount(v))),
+    (v) => !states(stated, v, name) && !(amount(v) != null && sizes.includes(amount(v))),
   );
   return missing.length ? `${name} (${missing.join(", ")})` : name;
 }
