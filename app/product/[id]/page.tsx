@@ -15,17 +15,20 @@ import {
   ProductReviews,
   RatingSummary,
   Title,
+  VariantPicker,
 } from "@/components";
 import {
   getCachedCategoriesWithSlug,
   getCachedProduct,
   getCachedProductReviews,
+  getCachedProductVariants,
   getCachedRelatedProducts,
 } from "@/lib/cached-queries";
 import { LABEL_MAP, SITE_URL } from "@/lib/constants";
 import { averageRating, REVIEWS_PREVIEW } from "@/lib/reviews";
 import { MERCHANT_RETURN_POLICY, OFFER_SHIPPING_DETAILS } from "@/lib/seo";
 import { supabase } from "@/lib/supabase";
+import { cartName } from "@/lib/variants";
 import { RELATED_PRODUCTS_LIMIT } from "@/services/product.service";
 import type { ProductRow } from "@/types";
 import { withBrandName } from "@/types";
@@ -74,10 +77,11 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   const brandInfo = (rawProduct as unknown as { brands?: { name: string; slug: string } | null }).brands;
   const product = withBrandName([rawProduct as unknown as ProductRow])[0];
 
-  const [relatedPool, allCategories, reviews] = await Promise.all([
+  const [relatedPool, allCategories, reviews, variants] = await Promise.all([
     getCachedRelatedProducts(product.category_id),
     getCachedCategoriesWithSlug(),
     getCachedProductReviews(product.id),
+    product.variant_group ? getCachedProductVariants(product.variant_group) : [],
   ]);
 
   const average = averageRating(product.rating_sum, product.rating_count);
@@ -217,11 +221,13 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
             {product.old_price && <OldPrice value={product.old_price} className="text-lg text-gray-500" />}
           </div>
 
+          <VariantPicker variants={variants} currentId={product.id} />
+
           <div className="mb-6 hidden md:block">
             <AddToCart
               product={{
                 id: product.id,
-                name: product.name,
+                name: cartName(product.name, product.variant_options),
                 price: product.price,
                 image_url: cartImage,
               }}
@@ -247,7 +253,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
             <AddToCart
               product={{
                 id: product.id,
-                name: product.name,
+                name: cartName(product.name, product.variant_options),
                 price: product.price,
                 image_url: cartImage,
               }}

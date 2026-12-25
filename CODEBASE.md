@@ -78,7 +78,7 @@ same alphabetical first ten in every row; the `products-popular` tag expires the
 
 Checkout deliberately does **not** touch it. There is no payment gate here, so a placed order is an intent someone then verifies by phone, and a fifth of production orders are cancelled. While the count was applied at checkout and never taken back, 10.6% of every counted unit came from a cancelled order, eleven products held a place in "Популярные" on cancelled orders alone, and the second product on the home page had all 23 of its "purchases" cancelled. The rule lives in one pure function — `purchaseCountDelta(prev, next)` in `lib/constants.ts`, tested in `tests/purchase-count.test.ts` — stated symmetrically rather than as "increment on confirm, decrement on cancel", which makes it idempotent for free: the same status twice compares equal and does nothing. The write is a compare-and-swap on the status just read, so two admins pressing at once cannot both apply the delta. Its cost is the other side of the same coin: an order left sitting at `new` counts for nothing, so the shelf depends on the admin moving statuses — 88.6% of production orders are moved off `new`, which is what makes that affordable. See `supabase/migrations/20260923120000_purchase_count_on_confirmation.sql` for the symmetric `qty` bound, the `greatest(0, …)` floor and the backfill.
 
-**Quick-view modal:** `/product/[id]` also renders as a modal overlay via a parallel route — `app/@modal/(.)product/[id]/page.tsx` intercepts client-side navigation from `ProductCard`'s `<Link>` and renders it inside `components/ProductModal.tsx` (closes on `Esc`/backdrop click via `router.back()`). A direct/hard navigation still renders the full `/product/[id]` page. `app/@modal/default.tsx` renders `null` when no intercept matches. The shell lives in `app/@modal/(.)product/[id]/layout.tsx`, not in the page: `page`/`loading`/`error` swap places inside a Suspense boundary, and wrapping each of them would remount the sheet and replay its open animation when the product data lands. That is also why the sheet has a fixed height rather than a `max-h` — it must not resize when the skeleton is replaced — and why the folder has its own `not-found.tsx`.
+**Quick-view modal:** `/product/[id]` also renders as a modal overlay via a parallel route — `app/@modal/(.)product/[id]/page.tsx` intercepts client-side navigation from `ProductCard`'s `<Link>` and renders it inside `components/ProductModal.tsx` (closes on `Esc`/backdrop click via `router.back()`). A direct/hard navigation still renders the full `/product/[id]` page. `app/@modal/default.tsx` renders `null` when no intercept matches. The shell lives in `app/@modal/(.)product/layout.tsx`, not in the page: `page`/`loading`/`error` swap places inside a Suspense boundary, and wrapping each of them would remount the sheet and replay its open animation when the product data lands. That is also why the sheet has a fixed height rather than a `max-h` — it must not resize when the skeleton is replaced — and why the folder has its own `not-found.tsx`.
 
 The quick view shows the product's reviews like the page does, but fetches them only when
 `rating_count > 0` — the page's `getCachedProductReviews` entry is shared, and skipping unrated
@@ -646,6 +646,20 @@ a response the route caches for a day (`revalidate = 86400`).
 **Admin mutations** always use a service-role client (bypasses RLS) and are gated by an `assertAdmin()` check inside the action itself (not just route-level middleware). User mutations use the anon client scoped by RLS to `auth.uid()`.
 
 **Category page virtual scroll:** `/catalog/[slug]` renders all subcategory sections on one page using `VirtualCategoryContent` (`@tanstack/react-virtual` window virtualizer). `SubcategoryFilter` shows pills that jump to sections. The two are decoupled via module-level singletons: `lib/section-scroll.ts` (imperative scroll command) and `lib/active-section.ts` (pub/sub for the visible section id) — no shared React state or prop drilling needed.
+
+**Product variants** (scent, volume…) are separate products linked by `products.variant_group` (uuid),
+each with `variant_options` (`{"Аромат":"Ваниль","Объём":"250 мл"}`). The options describe the
+product itself and are edited in the product drawer («Характеристики»), grouped or not; a CHECK only
+requires them of a grouped one. `cartName()` appends to a cart or order line whatever the options say
+and the name does not. Price, photo, cart, orders, reviews and URL stay per product; `VariantPicker` on the
+product page and in the quick view only offers the siblings. Lists still show every variant as its
+own card. Attribute names come from a fixed list in `lib/variants.ts` (values are free text), at most
+two of them differing within a group. The admin selects products in `/admin/products` → «Объединить в варианты»
+(`VariantsDrawer`, `getVariantDraft` / `saveVariantGroup`). The siblings are cached per group
+(`getCachedProductVariants`, tags `products` and `variants-<group>`). On the full product page the
+buttons are plain `<a>`: a `<Link>` would be intercepted into the quick view. In the sheet they are
+`<Link replace>`, and the sheet's layout sits at `app/@modal/(.)product/` — above `[id]`, so picking
+a variant does not remount it.
 
 **Paged grids are full rows.** `ProductGrid paged` (/search, /popular, /new, /sale, brand pages and
 their skeletons) has fixed column counts, 2 / 3 / 4 / 6 / 8, which all divide the page size of 24;

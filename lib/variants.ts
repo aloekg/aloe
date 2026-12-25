@@ -1,0 +1,220 @@
+// A fixed list, not free text: «Объем», «Объём» and «Литраж» would become three rows on one product.
+// The order here is the order of the rows on the product page.
+export const VARIANT_ATTRIBUTES = ["Аромат", "Цвет", "Вид", "Объём", "Вес", "Количество", "Размер"] as const;
+export type VariantAttribute = (typeof VARIANT_ATTRIBUTES)[number];
+export type VariantOptions = Partial<Record<VariantAttribute, string>>;
+
+// Two rows of buttons at most: more would fill a phone screen before the price.
+export const MAX_VARIANT_ATTRIBUTES = 2;
+export const MAX_VARIANT_VALUE = 60;
+export const MAX_VARIANTS = 50;
+
+// Told apart by the photo, so their buttons carry it.
+const PICTURED: readonly VariantAttribute[] = ["Аромат", "Цвет", "Вид"];
+
+// What an admin may type → how it is stored.
+const UNIT_SPELLING: Record<string, string> = {
+  мл: "мл",
+  ml: "мл",
+  л: "л",
+  l: "л",
+  г: "г",
+  гр: "г",
+  g: "г",
+  кг: "кг",
+  kg: "кг",
+  шт: "шт",
+};
+
+/**
+ * One spelling per size: «750мл», «750  МЛ» and «750 ml» are all «750 мл», so they cannot become
+ * separate buttons. Anything that is not a plain number with a unit is only tidied of extra spaces.
+ */
+export function formatValue(attribute: VariantAttribute, value: string): string {
+  const text = value.trim().replace(/\s+/g, " ");
+  const match = /^(\d+(?:[.,]\d+)?) ?([a-zа-я]+)\.?$/i.exec(text);
+  const unit = match && UNIT_SPELLING[match[2].toLowerCase()];
+  if (unit) return `${match[1].replace(".", ",")} ${unit}`;
+  if (attribute === "Количество" && /^\d+$/.test(text)) return `${text} шт`;
+  return text;
+}
+
+/** A bare number for a volume or a weight says nothing: 1 may be a litre or a kilogram. */
+export function missingUnit(options: VariantOptions): string | null {
+  if (options["Объём"] && /^[\d.,]+$/.test(options["Объём"])) return "Объём: укажите мл или л";
+  if (options["Вес"] && /^[\d.,]+$/.test(options["Вес"])) return "Вес: укажите г или кг";
+  return null;
+}
+
+/** The stored jsonb as options; anything unrecognised is dropped. */
+export function parseVariantOptions(raw: unknown): VariantOptions {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const out: VariantOptions = {};
+  for (const attribute of VARIANT_ATTRIBUTES) {
+    const value = (raw as Record<string, unknown>)[attribute];
+    if (typeof value === "string" && value.trim()) out[attribute] = formatValue(attribute, value);
+  }
+  return out;
+}
+
+export function attributesOf(members: { options: VariantOptions }[]): VariantAttribute[] {
+  return VARIANT_ATTRIBUTES.filter((a) => members.some((m) => m.options[a] != null));
+}
+
+function differingAttributes(members: { options: VariantOptions }[]): VariantAttribute[] {
+  return attributesOf(members).filter((a) => new Set(members.flatMap((m) => m.options[a] ?? [])).size > 1);
+}
+
+export type VariantMemberInput = { id: number; options: VariantOptions };
+
+/**
+ * A group as the admin saved it. Every member needs a value for every attribute, and no two the same
+ * combination. Values differing only in case or spacing are one value, spelled as first typed.
+ */
+export function validateVariantGroup(
+  members: VariantMemberInput[],
+): { ok: true; members: VariantMemberInput[] } | { ok: false; error: string } {
+  if (!Array.isArray(members) || members.length < 2) return { ok: false, error: "Нужно хотя бы два товара" };
+  if (members.length > MAX_VARIANTS) return { ok: false, error: `Не больше ${MAX_VARIANTS} товаров в группе` };
+  if (!members.every((m) => Number.isInteger(m?.id) && m.id > 0)) return { ok: false, error: "Некорректный товар" };
+  if (new Set(members.map((m) => m.id)).size !== members.length) return { ok: false, error: "Товар указан дважды" };
+
+  const parsed = members.map((m) => ({ id: m.id, options: parseVariantOptions(m.options) }));
+  const attributes = attributesOf(parsed);
+  if (attributes.length === 0) return { ok: false, error: "Добавьте характеристику, которой товары различаются" };
+
+  const unitless = parsed.map((m) => missingUnit(m.options)).find(Boolean);
+  if (unitless) return { ok: false, error: unitless };
+
+  const spelling = new Map<string, string>();
+  for (const member of parsed) {
+    for (const attribute of attributes) {
+      const value = member.options[attribute];
+      if (!value) continue;
+      if (value.length > MAX_VARIANT_VALUE) return { ok: false, error: `«${attribute}»: слишком длинное значение` };
+      const key = `${attribute}:${value.toLowerCase().replace(/ё/g, "е")}`;
+      if (!spelling.has(key)) spelling.set(key, value);
+      member.options[attribute] = spelling.get(key)!;
+    }
+  }
+
+  // Only an attribute that differs makes a row of buttons, so only those are required and limited. One
+  // that is the same everywhere (a single volume) may be filled in on one product at a time.
+  const differing = differingAttributes(parsed);
+  if (differing.length === 0) return { ok: false, error: "Впишите, чем товары различаются" };
+  if (differing.length > MAX_VARIANT_ATTRIBUTES) {
+    return { ok: false, error: `Различаться может не больше ${MAX_VARIANT_ATTRIBUTES} характеристик` };
+  }
+  const combos = new Set<string>();
+  for (const member of parsed) {
+    const empty = differing.find((a) => !member.options[a]);
+    if (empty) return { ok: false, error: `Заполните «${empty}» у каждого товара` };
+    const combo = differing.map((a) => member.options[a]).join(" · ");
+    if (combos.has(combo)) return { ok: false, error: `Два товара с одинаковым набором: ${combo}` };
+    combos.add(combo);
+  }
+  return { ok: true, members: parsed };
+}
+
+const UNITS: Record<string, number> = { мл: 1, л: 1000, г: 1, гр: 1, кг: 1000, шт: 1 };
+const SIZE_PATTERN = /(\d+(?:[.,]\d+)?)\s*(мл|кг|гр|л|г|шт)(?![а-яё])/i;
+
+function amount(value: string): number | null {
+  const match = SIZE_PATTERN.exec(value);
+  return match ? Number(match[1].replace(",", ".")) * UNITS[match[2].toLowerCase()] : null;
+}
+
+/** 250 мл before 1 л; anything without a unit sorts as text, with numbers compared as numbers. */
+export function compareValues(a: string, b: string): number {
+  const x = amount(a);
+  const y = amount(b);
+  return x != null && y != null ? x - y : a.localeCompare(b, "ru", { numeric: true });
+}
+
+/** A starting value read from the product name, for the attributes a name usually states. */
+export function guessValue(attribute: VariantAttribute, name: string): string {
+  const units = { Объём: ["мл", "л"], Вес: ["г", "гр", "кг"], Количество: ["шт"] }[attribute as string];
+  if (!units) return "";
+  const all = [...name.matchAll(new RegExp(SIZE_PATTERN, "gi"))].filter((m) => units.includes(m[2].toLowerCase()));
+  const last = all.at(-1);
+  return last ? formatValue(attribute, `${last[1]} ${last[2]}`) : "";
+}
+
+export type Variant = {
+  id: number;
+  price: number;
+  image_url: string;
+  thumbnail_url: string | null;
+  options: VariantOptions;
+};
+
+export type VariantRow = {
+  attribute: VariantAttribute;
+  pictured: boolean;
+  current: string;
+  choices: { value: string; variant: Variant; selected: boolean; exact: boolean }[];
+};
+
+/**
+ * One row of buttons per attribute. A button leads to the variant that changes only that attribute;
+ * where there is none (`exact: false`), to the one sharing the most of the rest.
+ */
+export function buildVariantRows(variants: Variant[], currentId: number): VariantRow[] {
+  const current = variants.find((v) => v.id === currentId);
+  if (!current || variants.length < 2) return [];
+  const attributes = differingAttributes(variants);
+
+  return attributes.flatMap((attribute) => {
+    const selected = current.options[attribute];
+    if (selected == null) return [];
+    const values = [...new Set(variants.flatMap((v) => v.options[attribute] ?? []))].sort(compareValues);
+    const others = attributes.filter((a) => a !== attribute);
+    const shared = (v: Variant) => others.filter((a) => v.options[a] === current.options[a]).length;
+
+    const choices = values.map((value) => {
+      const variant =
+        value === selected
+          ? current
+          : variants.filter((v) => v.options[attribute] === value).sort((a, b) => shared(b) - shared(a))[0];
+      return { value, variant, selected: value === selected, exact: shared(variant) === others.length };
+    });
+    return [{ attribute, pictured: PICTURED.includes(attribute), current: selected, choices }];
+  });
+}
+
+// «250 мл» and «250мл», «Ананас & Кокос» and «Ананас и кокос» must compare equal.
+function words(text: string): string[] {
+  return text
+    .toLowerCase()
+    .replace(/ё/g, "е")
+    .replace(/&/g, " и ")
+    .replace(/(\d),(\d)/g, "$1.$2")
+    .replace(/(\d)\s+(мл|кг|гр|л|г|шт)(?![а-я])/g, "$1$2")
+    .split(/[^a-zа-я0-9.]+/)
+    .map((w) => w.replace(/^\.+|\.+$/g, ""))
+    .filter((w) => w.length > 1);
+}
+
+/** Whether the name already states the value, allowing for a Russian ending («лимона» for «Лимон»). */
+function states(name: string[], value: string): boolean {
+  const wanted = words(value);
+  return (
+    wanted.length > 0 &&
+    wanted.every((word) => {
+      if (/\d/.test(word)) return name.includes(word);
+      const stem = word.slice(0, Math.max(4, word.length - 2));
+      return name.some((w) => w.startsWith(stem));
+    })
+  );
+}
+
+/**
+ * The name as the cart and the order carry it: whatever tells this variant apart and the name leaves
+ * out is added in brackets, so three «Средство для стекол, 500 мл» can be told apart by the admin.
+ */
+export function cartName(name: string, rawOptions: unknown): string {
+  const options = parseVariantOptions(rawOptions);
+  const stated = words(name);
+  const missing = VARIANT_ATTRIBUTES.flatMap((a) => options[a] ?? []).filter((v) => !states(stated, v));
+  return missing.length ? `${name} (${missing.join(", ")})` : name;
+}

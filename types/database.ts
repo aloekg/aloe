@@ -260,6 +260,8 @@ export type Database = {
           search_text: string | null
           seo_text: string | null
           thumbnail_url: string | null
+          variant_group: string | null
+          variant_options: Json | null
         }
         Insert: {
           brand_id?: number | null
@@ -283,6 +285,8 @@ export type Database = {
           search_text?: never
           seo_text?: string | null
           thumbnail_url?: string | null
+          variant_group?: string | null
+          variant_options?: Json | null
         }
         Update: {
           brand_id?: number | null
@@ -306,6 +310,8 @@ export type Database = {
           search_text?: never
           seo_text?: string | null
           thumbnail_url?: string | null
+          variant_group?: string | null
+          variant_options?: Json | null
         }
         Relationships: [
           {
@@ -483,6 +489,8 @@ export type Database = {
           search_text: string | null
           seo_text: string | null
           thumbnail_url: string | null
+          variant_group: string | null
+          variant_options: Json | null
         }[]
         SetofOptions: {
           from: "*"

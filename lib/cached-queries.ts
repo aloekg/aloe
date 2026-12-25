@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
-import { categoryTag, productTag } from "@/lib/cache-tags";
+import { categoryTag, productTag, variantTag } from "@/lib/cache-tags";
 import { maybe } from "@/lib/db";
 import { supabase } from "@/lib/supabase";
 import { getActiveBanners } from "@/services/banner.service";
@@ -15,6 +15,7 @@ import {
   getProductsByBrand,
   getProductsByLabel,
   getProductsByLabelPaginated,
+  getProductVariants,
   getRelatedProducts,
 } from "@/services/product.service";
 import { getProductReviews, PRODUCT_REVIEWS_LIMIT } from "@/services/review.service";
@@ -120,6 +121,14 @@ export const getCachedProduct = perRequest((id: number) =>
     { revalidate: PRODUCT_TTL, tags: ["products", productTag(id)] },
   )(),
 );
+
+// Keyed by the group, so every variant's page shares one entry. PRODUCT_TTL: the product page reads it.
+export function getCachedProductVariants(group: string) {
+  return unstable_cache(() => getProductVariants(supabase, group), ["product-variants", group], {
+    revalidate: PRODUCT_TTL,
+    tags: ["products", variantTag(group)],
+  })();
+}
 
 // Keyed by category alone; the caller filters the viewed product out of the pool.
 export function getCachedRelatedProducts(categoryId: number) {

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { strict } from "@/lib/db";
+import { cartName } from "@/lib/variants";
 import type { Database } from "@/types/database";
 
 type CartItem = {
@@ -13,21 +14,27 @@ type CartItem = {
 type CartRow = {
   product_id: number;
   quantity: number;
-  products: { name: string; price: number; image_url: string; thumbnail_url: string | null } | null;
+  products: {
+    name: string;
+    price: number;
+    image_url: string;
+    thumbnail_url: string | null;
+    variant_options: unknown;
+  } | null;
 };
 
 // Throws on failure: an empty cart and an unreachable database must not merge the same way.
 export async function loadCart(supabase: SupabaseClient<Database>, userId: string): Promise<CartItem[]> {
   const res = await supabase
     .from("cart_items")
-    .select("product_id, quantity, products(name, price, image_url, thumbnail_url)")
+    .select("product_id, quantity, products(name, price, image_url, thumbnail_url, variant_options)")
     .eq("user_id", userId);
 
   return (strict("cart/load", res) as unknown as CartRow[])
     .filter((r) => r.products !== null)
     .map((r) => ({
       id: r.product_id,
-      name: r.products!.name,
+      name: cartName(r.products!.name, r.products!.variant_options),
       price: r.products!.price,
       // Must match the image ProductCard puts in the local cart.
       image_url: r.products!.thumbnail_url || r.products!.image_url,

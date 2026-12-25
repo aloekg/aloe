@@ -4,6 +4,7 @@ import { Pencil, Trash2 } from "lucide-react";
 import Image from "next/image";
 import Button from "@/components/Button";
 import Currency from "@/components/Currency";
+import { parseVariantOptions } from "@/lib/variants";
 import type { ProductRecord } from "@/types";
 
 type Props = {
@@ -51,6 +52,11 @@ export default function ProductList({ products, selectedIds, onToggle, onToggleA
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1.5">
               <p className="text-sm font-medium truncate">{p.name}</p>
+              {p.variant_group && (
+                <span className="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-green-100 text-green-800">
+                  Варианты: {Object.values(parseVariantOptions(p.variant_options)).join(", ")}
+                </span>
+              )}
               {!p.published && (
                 <span className="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-gray-100 text-gray-600">
                   Скрыт

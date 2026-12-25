@@ -5,10 +5,12 @@ import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Button from "@/components/Button";
 import Pagination from "@/components/Pagination";
+import { parseVariantOptions } from "@/lib/variants";
 import type { ProductRecord } from "@/types";
 import {
   bulkUpdateProducts,
   deleteProduct,
+  leaveVariantGroup,
   uploadProductImage,
   upsertProduct,
   type BulkProductUpdate,
@@ -20,6 +22,7 @@ import ProductFilterBar from "./ProductFilterBar";
 import ProductList from "./ProductList";
 import ProductSearchBar from "./ProductSearchBar";
 import { useAdminListNav, useDebouncedSearch } from "./useAdminListNav";
+import VariantsDrawer from "./VariantsDrawer";
 
 const empty: ProductInput = {
   name: "",
@@ -34,6 +37,7 @@ const empty: ProductInput = {
   brand_id: null,
   seo_text: null,
   search_keywords: null,
+  variant_options: null,
   published: true,
 };
 
@@ -82,6 +86,7 @@ export default function AdminProducts({
   const [bulkEditing, setBulkEditing] = useState(false);
   const [bulkSaving, setBulkSaving] = useState(false);
   const [bulkError, setBulkError] = useState("");
+  const [variantIds, setVariantIds] = useState<number[] | null>(null);
 
   function navigate(updates: Parameters<typeof navigateRaw>[0]) {
     setSelectedIds(new Set());
@@ -109,6 +114,7 @@ export default function AdminProducts({
       brand_id: p.brand_id ?? null,
       seo_text: p.seo_text ?? null,
       search_keywords: p.search_keywords ?? null,
+      variant_options: parseVariantOptions(p.variant_options),
       published: p.published ?? false,
     });
     setError("");
@@ -138,7 +144,7 @@ export default function AdminProducts({
     setEditing((prev) => (prev ? { ...prev, image_url: result.url, thumbnail_url: result.thumbnailUrl } : prev));
   }
 
-  async function save() {
+  async function save(then?: (id: number) => void) {
     if (!editing) return;
     setSaving(true);
     setError("");
@@ -149,6 +155,20 @@ export default function AdminProducts({
       return;
     }
     close();
+    router.refresh();
+    then?.(result.id);
+  }
+
+  async function leaveVariants(id: number) {
+    if (!confirm("Убрать товар из вариантов? Сам товар и его характеристики останутся.")) return;
+    setSaving(true);
+    setError("");
+    const result = await leaveVariantGroup(id);
+    setSaving(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
     router.refresh();
   }
 
@@ -222,13 +242,16 @@ export default function AdminProducts({
       />
 
       {selectedIds.size > 0 && (
-        <div className="flex items-center gap-3 mb-3 bg-green-50 border border-green-200 rounded-lg px-3 py-2">
+        <div className="flex flex-wrap items-center gap-3 mb-3 bg-green-50 border border-green-200 rounded-lg px-3 py-2">
           <p className="text-sm text-green-800">Выбрано: {selectedIds.size}</p>
           <Button
-            variant="primary"
-            onClick={openBulkEdit}
-            className="ml-auto px-3 py-1 text-xs font-medium rounded-full"
+            onClick={() => setVariantIds([...selectedIds])}
+            disabled={selectedIds.size < 2}
+            className="ml-auto px-3 py-1 text-xs font-medium rounded-full border border-green-700 text-green-800 disabled:opacity-40"
           >
+            Объединить в варианты
+          </Button>
+          <Button variant="primary" onClick={openBulkEdit} className="px-3 py-1 text-xs font-medium rounded-full">
             Редактировать
           </Button>
           <Button
@@ -276,7 +299,23 @@ export default function AdminProducts({
           onClose={close}
           onChange={set}
           onFileSelect={handleImageFile}
-          onSave={save}
+          onSave={() => save()}
+          onVariants={editing.id ? () => save((id) => setVariantIds([id])) : undefined}
+          onLeaveVariants={
+            products.some((p) => p.id === editing.id && p.variant_group) ? () => leaveVariants(editing.id!) : undefined
+          }
+        />
+      )}
+
+      {variantIds && (
+        <VariantsDrawer
+          ids={variantIds}
+          onClose={() => setVariantIds(null)}
+          onSaved={() => {
+            setVariantIds(null);
+            setSelectedIds(new Set());
+            router.refresh();
+          }}
         />
       )}
 

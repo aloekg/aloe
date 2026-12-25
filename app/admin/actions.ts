@@ -3,7 +3,7 @@
 import { revalidatePath, updateTag } from "next/cache";
 import { after } from "next/server";
 import sharp from "sharp";
-import { productTag, touchesListings } from "@/lib/cache-tags";
+import { productTag, touchesListings, variantTag } from "@/lib/cache-tags";
 import { LABEL_MAP, ORDER_STATUS, purchaseCountDelta } from "@/lib/constants";
 import { generateInvoicePdf, type InvoiceItem } from "@/lib/invoice";
 import { sendOrderNotification } from "@/lib/order-notification";
@@ -24,6 +24,18 @@ import { adminRole } from "@/lib/roles";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { createClient } from "@/lib/supabase-server";
 import { CONTACT_LIMITS, normalizeText } from "@/lib/text";
+import {
+  attributesOf,
+  MAX_VARIANT_VALUE,
+  MAX_VARIANTS,
+  missingUnit,
+  parseVariantOptions,
+  validateVariantGroup,
+  VARIANT_ATTRIBUTES,
+  type VariantAttribute,
+  type VariantMemberInput,
+  type VariantOptions,
+} from "@/lib/variants";
 import { insertOrder } from "@/services/order.service";
 import { deleteReview, setReviewStatus } from "@/services/review.service";
 import type { OrderItem } from "@/types";
@@ -352,6 +364,7 @@ export type ProductInput = {
   brand_id?: number | null;
   seo_text?: string | null;
   search_keywords?: string | null;
+  variant_options?: VariantOptions | null;
   published?: boolean;
 };
 
@@ -369,6 +382,7 @@ const PRODUCT_FIELDS = [
   "brand_id",
   "seo_text",
   "search_keywords",
+  "variant_options",
   "published",
 ] as const satisfies readonly (keyof ProductInput)[];
 
@@ -382,18 +396,52 @@ export async function upsertProduct(
   const fields = pick(data, PRODUCT_FIELDS);
   if ("search_keywords" in fields) fields.search_keywords = normalizeText(fields.search_keywords, 1000) || null;
 
+  if ("variant_options" in fields) {
+    const options = parseVariantOptions(fields.variant_options);
+    if (Object.values(options).some((v) => v.length > MAX_VARIANT_VALUE)) {
+      return { ok: false, error: "Слишком длинное значение характеристики" };
+    }
+    const unitless = missingUnit(options);
+    if (unitless) return { ok: false, error: unitless };
+    fields.variant_options = Object.keys(options).length ? options : null;
+  }
+
   if (data.id) {
     const { data: before } = await db
       .from("products")
-      .select("name, price, old_price, image_url, thumbnail_url, category_id, label, brand_id, published")
+      .select(
+        "name, price, old_price, image_url, thumbnail_url, category_id, label, brand_id, published, variant_group",
+      )
       .eq("id", data.id)
       .maybeSingle();
+
+    // A grouped product's characteristics are its buttons: the group must still hold together.
+    const group = before?.variant_group;
+    if (group && "variant_options" in fields) {
+      const siblings = await db.from("products").select("id, variant_options").eq("variant_group", group);
+      if (siblings.error) return { ok: false, error: siblings.error.message };
+      if (siblings.data.length > 1) {
+        const checked = validateVariantGroup(
+          siblings.data.map((p) => ({
+            id: p.id,
+            options: parseVariantOptions(p.id === data.id ? fields.variant_options : p.variant_options),
+          })),
+        );
+        if (!checked.ok) {
+          return { ok: false, error: `Варианты: ${checked.error}. Или нажмите «Убрать из вариантов».` };
+        }
+      } else if (!fields.variant_options) {
+        return { ok: false, error: "Сначала нажмите «Убрать из вариантов»" };
+      }
+    }
 
     const { error } = await db.from("products").update(fields).eq("id", data.id);
     if (error) return { ok: false, error: error.message };
 
     // Own tag always; the catalogue tag only when a card or list order changes (ISR write budget).
     updateTag(productTag(data.id));
+    // Cards carry the options only for the cart name, so they may lag a TTL rather than expire `products`.
+    if (group) updateTag(variantTag(group));
     if (!before || touchesListings(before, fields)) updateTag("products");
     revalidatePath(`/product/${data.id}`);
     return { ok: true, id: data.id };
@@ -449,6 +497,126 @@ export async function bulkUpdateProducts(
   if (error) return { ok: false, error: error.message };
   updateTag("products");
   return { ok: true };
+}
+
+export type VariantDraftMember = {
+  id: number;
+  name: string;
+  price: number;
+  image_url: string;
+  published: boolean;
+  options: VariantOptions;
+};
+
+export type VariantDraft = {
+  members: VariantDraftMember[];
+  /** Values already used anywhere, per attribute, offered while typing. */
+  suggestions: Partial<Record<VariantAttribute, string[]>>;
+};
+
+/** The chosen products plus everyone already grouped with any of them. */
+export async function getVariantDraft(
+  ids: number[],
+): Promise<{ ok: true; draft: VariantDraft } | { ok: false; error: string }> {
+  await assertAdmin();
+  const db = adminDb();
+  if (ids.length === 0 || ids.length > MAX_VARIANTS || !ids.every((id) => Number.isInteger(id) && id > 0)) {
+    return { ok: false, error: `Выберите от 2 до ${MAX_VARIANTS} товаров` };
+  }
+
+  const columns = "id, name, price, image_url, thumbnail_url, published, variant_group, variant_options";
+  const chosen = await db.from("products").select(columns).in("id", ids).order("name");
+  if (chosen.error) return { ok: false, error: chosen.error.message };
+  const groups = [...new Set(chosen.data.flatMap((p) => p.variant_group ?? []))];
+  const [rest, used] = await Promise.all([
+    db.from("products").select(columns).in("variant_group", groups).order("name"),
+    db.from("products").select("variant_options").not("variant_group", "is", null).limit(1000),
+  ]);
+  if (rest.error) return { ok: false, error: rest.error.message };
+
+  const byId = new Map([...rest.data, ...chosen.data].map((p) => [p.id, p]));
+  const members = [...byId.values()]
+    .sort((a, b) => a.name.localeCompare(b.name, "ru"))
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      price: p.price,
+      image_url: p.thumbnail_url || p.image_url,
+      published: p.published,
+      options: parseVariantOptions(p.variant_options),
+    }));
+
+  const usedOptions = (used.data ?? []).map((r) => parseVariantOptions(r.variant_options));
+  const suggestions: VariantDraft["suggestions"] = {};
+  for (const attribute of VARIANT_ATTRIBUTES) {
+    suggestions[attribute] = [...new Set(usedOptions.flatMap((o) => o[attribute] ?? []))].sort();
+  }
+  return { ok: true, draft: { members, suggestions } };
+}
+
+/**
+ * Makes `members` one group and ungroups `removed`. Fewer than two members dissolves the group.
+ */
+export async function saveVariantGroup(
+  members: VariantMemberInput[],
+  removed: number[],
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  await assertAdmin();
+  const db = adminDb();
+  if (!Array.isArray(members) || !Array.isArray(removed)) return { ok: false, error: "Некорректный список товаров" };
+
+  let grouped: VariantMemberInput[] = [];
+  if (members.length >= 2) {
+    const checked = validateVariantGroup(members);
+    if (!checked.ok) return checked;
+    grouped = checked.members;
+  }
+  const cleared = grouped.length ? removed : [...removed, ...members.map((m) => m.id)];
+  const ids = [...grouped.map((m) => m.id), ...cleared];
+  if (!ids.every((id) => Number.isInteger(id) && id > 0)) return { ok: false, error: "Некорректный список товаров" };
+
+  const before = await db.from("products").select("id, variant_group").in("id", ids);
+  if (before.error) return { ok: false, error: before.error.message };
+  const oldGroups = before.data.flatMap((p) => p.variant_group ?? []);
+  // Keep an existing id so a member left out of this request stays with its group.
+  const group = before.data.find((p) => p.variant_group && grouped.some((m) => m.id === p.id))?.variant_group;
+  const groupId = group ?? crypto.randomUUID();
+  const attributes = attributesOf(grouped);
+
+  let failure: string | null = null;
+  if (cleared.length) {
+    const { error } = await db.from("products").update({ variant_group: null }).in("id", cleared);
+    failure = error?.message ?? null;
+  }
+  for (const member of grouped) {
+    if (failure) break;
+    const variant_options = Object.fromEntries(attributes.map((a) => [a, member.options[a]!]));
+    const { error } = await db.from("products").update({ variant_group: groupId, variant_options }).eq("id", member.id);
+    failure = error?.message ?? null;
+  }
+
+  // Even after a failure: whatever was written must show. Cards carry no variants, so `products` stays.
+  for (const g of new Set([...oldGroups, groupId])) updateTag(variantTag(g));
+  for (const id of ids) {
+    updateTag(productTag(id));
+    revalidatePath(`/product/${id}`);
+  }
+  return failure ? { ok: false, error: failure } : { ok: true };
+}
+
+/** Takes one product out of its group; a group left with a single member is dissolved. */
+export async function leaveVariantGroup(id: number): Promise<{ ok: true } | { ok: false; error: string }> {
+  await assertAdmin();
+  const db = adminDb();
+  const product = await db.from("products").select("variant_group").eq("id", id).maybeSingle();
+  if (product.error) return { ok: false, error: product.error.message };
+  const group = product.data?.variant_group;
+  if (!group) return { ok: true };
+
+  const members = await db.from("products").select("id").eq("variant_group", group);
+  if (members.error) return { ok: false, error: members.error.message };
+  const rest = members.data.map((m) => m.id).filter((m) => m !== id);
+  return saveVariantGroup([], rest.length === 1 ? [id, rest[0]] : [id]);
 }
 
 export type CategoryInput = {

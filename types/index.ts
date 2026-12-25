@@ -26,6 +26,8 @@ export type Product = {
   published: boolean;
   rating_sum: number;
   rating_count: number;
+  variant_group?: string | null;
+  variant_options?: unknown;
 };
 
 export type CartItem = {
@@ -58,6 +60,8 @@ export type ProductListItem = {
   created_at: string;
   rating_sum: number;
   rating_count: number;
+  /** For the cart name only. */
+  variant_options?: unknown;
 };
 
 // Asserted, not inferred: category_id is nullable, but the published-has-category CHECK guarantees it here.

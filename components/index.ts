@@ -41,4 +41,5 @@ export { default as SubcategoryFilter } from "./SubcategoryFilter";
 export { default as Title } from "./Title";
 export { default as TitleWithCount } from "./TitleWithCount";
 export { default as Toaster } from "./Toaster";
+export { default as VariantPicker } from "./VariantPicker";
 export { default as VirtualCategoryContent } from "./VirtualCategoryContent";

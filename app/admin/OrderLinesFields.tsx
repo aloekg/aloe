@@ -16,6 +16,7 @@ import {
   parseQuantityInput,
   type OrderItemInput,
 } from "@/lib/order-pricing";
+import { cartName } from "@/lib/variants";
 
 // Price and quantity are held as raw strings: mid-typing states like "12." or "" are NaN as numbers.
 export type Draft = {
@@ -82,7 +83,10 @@ export default function OrderLinesFields({ items, onChange }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
 
   const { results: suggestions } = useProductAutocomplete(query, SUGGESTIONS_LIMIT);
-  const results = useMemo(() => suggestions.map((p) => toDraft({ ...p, quantity: 1 })), [suggestions]);
+  const results = useMemo(
+    () => suggestions.map((p) => toDraft({ ...p, name: cartName(p.name, p.variant_options), quantity: 1 })),
+    [suggestions],
+  );
 
   const close = useCallback(() => setDismissedFor(query), [query]);
   useOutsideClick(boxRef, close);
