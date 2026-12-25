@@ -1228,6 +1228,7 @@ node scripts/normalize-product-images.mjs --env=prod   # row not yet a WebP pair
 node scripts/prune-orphan-images.mjs --env=prod        # bucket objects nothing references (--execute deletes)
 node scripts/fix-orphan-categories.mjs --env=prod      # products whose category_id was stripped
 node scripts/assign-brands-from-names.mjs --env=prod   # brand_id from a brand named in the product name
+node scripts/fill-variant-options.mjs --env=prod       # volume/weight/count from product names (--execute writes)
 node scripts/purge-test-data.mjs --env=prod            # pre-launch orders/accounts/counters
 node scripts/seed-staging.mjs --env=stage              # production catalogue → staging (no personal data)
 node scripts/seed-staging-orders.mjs --env=stage       # made-up accounts + orders on staging, for the admin
