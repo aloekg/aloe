@@ -5,6 +5,7 @@ import {
   compareValues,
   formatValue,
   guessValue,
+  specsOf,
   validateVariantGroup,
   type Variant,
 } from "@/lib/variants";
@@ -212,5 +213,22 @@ describe("buildVariantRows", () => {
       ["Объём", 1],
     ]);
     expect(buildVariantRows([variants[0]], 1)).toEqual([]);
+  });
+});
+
+describe("characteristics that only describe", () => {
+  const options = { "Тип стирки": "Автомат", "Тип белья": "Белое", Вес: "3 кг" };
+
+  it("are listed, without what the buttons already say", () => {
+    expect(specsOf(options, ["Вес"])).toEqual([
+      ["Тип белья", "Белое"],
+      ["Тип стирки", "Автомат"],
+    ]);
+  });
+
+  it("make no buttons and are not added to the name in the cart", () => {
+    const variants = [variant(1, options), variant(2, { ...options, "Тип стирки": "Ручная", Вес: "9 кг" })];
+    expect(buildVariantRows(variants, 1).map((r) => r.attribute)).toEqual(["Вес"]);
+    expect(cartName("Порошок 3 кг", options)).toBe("Порошок 3 кг");
   });
 });

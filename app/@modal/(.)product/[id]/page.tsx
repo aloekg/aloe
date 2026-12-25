@@ -7,6 +7,7 @@ import {
   OldPrice,
   ProductDescription,
   ProductReviews,
+  ProductSpecs,
   RatingSummary,
   VariantPicker,
 } from "@/components";
@@ -98,6 +99,8 @@ export default async function ProductModalPage({ params }: { params: Promise<{ i
               size="lg"
             />
           </div>
+
+          <ProductSpecs options={product.variant_options} variants={variants} currentId={product.id} />
 
           {product.description && <ProductDescription text={product.description} />}
 

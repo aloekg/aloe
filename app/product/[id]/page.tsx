@@ -13,6 +13,7 @@ import {
   ProductCard,
   ProductDescription,
   ProductReviews,
+  ProductSpecs,
   RatingSummary,
   Title,
   VariantPicker,
@@ -234,6 +235,8 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
               size="lg"
             />
           </div>
+
+          <ProductSpecs options={product.variant_options} variants={variants} currentId={product.id} />
 
           {product.description && <ProductDescription text={product.description} />}
         </div>
