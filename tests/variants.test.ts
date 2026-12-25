@@ -232,3 +232,39 @@ describe("characteristics that only describe", () => {
     expect(cartName("Порошок 3 кг", options)).toBe("Порошок 3 кг");
   });
 });
+
+describe("photos on the buttons", () => {
+  const variant = (id: number, options: Record<string, string>) => ({
+    id,
+    price: 1,
+    image_url: "",
+    thumbnail_url: null,
+    options,
+  });
+  const pictured = (rows: ReturnType<typeof buildVariantRows>) =>
+    rows.filter((r) => r.pictured).map((r) => r.attribute);
+
+  it("go to the scent when the kind differs too", () => {
+    const rows = buildVariantRows(
+      [variant(1, { Вид: "Белое", Аромат: "Роза" }), variant(2, { Вид: "Цветное", Аромат: "Лимон" })],
+      1,
+    );
+    expect(pictured(rows)).toEqual(["Аромат"]);
+  });
+
+  it("go to the kind when the scent is the same everywhere", () => {
+    const rows = buildVariantRows(
+      [variant(1, { Вид: "Белое", Аромат: "Роза" }), variant(2, { Вид: "Цветное", Аромат: "Роза" })],
+      1,
+    );
+    expect(pictured(rows)).toEqual(["Вид"]);
+  });
+
+  it("are left out when only the size differs", () => {
+    const rows = buildVariantRows(
+      [variant(1, { Аромат: "Роза", Объём: "1 л" }), variant(2, { Аромат: "Роза", Объём: "2 л" })],
+      1,
+    );
+    expect(pictured(rows)).toEqual([]);
+  });
+});

@@ -657,7 +657,7 @@ own card. Attribute names come from a fixed list in `lib/variants.ts` (values ar
 them differing within a group, a row of buttons each (a value the whole group shares is shown too, as
 one selected button). «Вид», «Цвет», «Аромат» come first and each
 narrows the rows under it (on «Белое» only its scents); sizes are all shown, dashed where the
-combination does not exist. The admin selects products in `/admin/products` → «Объединить в варианты»
+combination does not exist. Photos sit on one row only, the first of «Цвет», «Аромат», «Вид» that offers a choice. The admin selects products in `/admin/products` → «Объединить в варианты»
 (`VariantsDrawer`, `getVariantDraft` / `saveVariantGroup`). The siblings are cached per group
 (`getCachedProductVariants`, tags `products` and `variants-<group>`). On the full product page the
 buttons are plain `<a>`: a `<Link>` would be intercepted into the quick view. In the sheet they are
