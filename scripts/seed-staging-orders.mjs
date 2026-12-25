@@ -526,7 +526,7 @@ if (rows.length) console.log(`created ${rows.length} mock orders`);
 // A third are left `pending` so the admin's queue is not empty, and a few are `rejected`, so the
 // tabs have something in them. No cleanup on --reset: reviews.user_id cascades with the account.
 const REVIEW_BODIES = [
-  "Пользуемся давно, берём уже не первый раз. Всё отлично.",
+  "Пользуемся давно, берем уже не первый раз. Все отлично.",
   "Пришло быстро, упаковано аккуратно. Рекомендую.",
   "Товар хороший, но цена кусается.",
   "Ожидала большего, запах слишком резкий.",

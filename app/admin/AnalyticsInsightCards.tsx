@@ -142,7 +142,7 @@ export function CancellationsCard({ insights: { cancellations } }: { insights: A
   const worstZoneRate = Math.max(...cancellations.byZone.map((z) => (z.orders ? z.cancelled / z.orders : 0)), 0);
 
   return (
-    <Card title="Отмены" note="По всем заказам периода, независимо от «Считать отменённые»">
+    <Card title="Отмены" note="По всем заказам периода, независимо от «Считать отмененные»">
       <div className="text-2xl font-semibold text-gray-900 tabular-nums">
         {percent(cancellations.cancelled, cancellations.total)}
       </div>
@@ -160,9 +160,9 @@ export function CancellationsCard({ insights: { cancellations } }: { insights: A
         }))}
       />
 
-      <h3 className="mt-4 mb-1.5 text-xs font-medium text-gray-500">Чаще всего в отменённых</h3>
+      <h3 className="mt-4 mb-1.5 text-xs font-medium text-gray-500">Чаще всего в отмененных</h3>
       {cancellations.byProduct.length === 0 ? (
-        <EmptyNote>Нет товаров, отменённых больше одного раза</EmptyNote>
+        <EmptyNote>Нет товаров, отмененных больше одного раза</EmptyNote>
       ) : (
         <ProductTable
           columns={["Отменено", "Доля"]}
@@ -203,7 +203,7 @@ export function RepeatCard({ insights: { repeat } }: { insights: AnalyticsInsigh
       </dl>
       {repeat.cohort > 0 && repeat.returned === 0 && (
         <p className="mt-2 text-xs text-gray-500">
-          На коротком периоде новые покупатели ещё не успели вернуться — точнее видно на 90 днях или за всё время.
+          На коротком периоде новые покупатели еще не успели вернуться — точнее видно на 90 днях или за все время.
         </p>
       )}
 
@@ -262,7 +262,7 @@ export function UnsoldCard({ insights: { unsold } }: { insights: AnalyticsInsigh
           <dd className="text-2xl font-semibold text-gray-900 tabular-nums">{unsold.total}</dd>
         </div>
         <div>
-          <dt className="text-xs text-gray-500">Из них ни разу за всё время</dt>
+          <dt className="text-xs text-gray-500">Из них ни разу за все время</dt>
           <dd className="text-2xl font-semibold text-gray-900 tabular-nums">{unsold.neverSold}</dd>
         </div>
       </dl>

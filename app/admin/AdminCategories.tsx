@@ -164,7 +164,7 @@ export default function AdminCategories({
 
     const result = await reorderSubcategories(reordered.map(({ id, sort_order }) => ({ id, sort_order })));
     if (!result.ok) show(result.error, "error");
-    else show("Порядок сохранён", "success");
+    else show("Порядок сохранен", "success");
   }
 
   async function handleDelete(id: number) {
@@ -386,7 +386,7 @@ export default function AdminCategories({
                 </select>
                 <p id={`${id}-hint`} className="text-xs text-gray-500 mt-1">
                   Выберите подкатегорию, чтобы создать под-подкатегорию (используется только для группировки товаров на
-                  странице подкатегории, отдельной страницы у неё не будет)
+                  странице подкатегории, отдельной страницы у нее не будет)
                 </p>
               </>
             )}

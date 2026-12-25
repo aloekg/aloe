@@ -1,4 +1,4 @@
-// A fixed list, not free text: «Объем», «Объём» and «Литраж» would become three rows on one product.
+// A fixed list, not free text: «Объем», «Литры» and «Литраж» would become three rows on one product.
 // The order here is the order of the rows on the product page.
 export const VARIANT_ATTRIBUTES = [
   "Аромат",
@@ -6,7 +6,7 @@ export const VARIANT_ATTRIBUTES = [
   "Вид",
   "Впитываемость",
   "Размер",
-  "Объём",
+  "Объем",
   "Вес",
   "Количество",
 ] as const;
@@ -21,10 +21,10 @@ export const INFO_ATTRIBUTES = [
   "Тип волос",
   "Тип кожи",
   "SPF",
-  "Жёсткость",
+  "Жесткость",
   "Материал",
-  "Слоёв",
-  "Вес ребёнка",
+  "Слоев",
+  "Вес ребенка",
   "Обхват талии",
   "Тип белья",
   "Тип стирки",
@@ -97,17 +97,17 @@ export const INFO_CHOICES: Partial<Record<Attribute, readonly string[]>> = {
   ],
   "Тип товара": [
     "Губка",
-    "Щётка",
-    "Ёршик",
+    "Щетка",
+    "Ершик",
     "Салфетка",
     "Тряпка",
     "Насадка для швабры",
-    "Совок и щётка",
+    "Совок и щетка",
     "Перчатки",
     "Мусорный пакет",
     "Пакет",
     "Сумка",
-    "Пищевая плёнка",
+    "Пищевая пленка",
     "Фольга",
     "Пергамент",
     "Батарейки",
@@ -121,7 +121,7 @@ export const INFO_CHOICES: Partial<Record<Attribute, readonly string[]>> = {
     "Бумажные салфетки",
     "Подгузники",
     "Подгузники-трусики",
-    "Пелёнки",
+    "Пеленки",
     "Носовые платки",
     "Влажные салфетки",
     "Ватные палочки",
@@ -133,7 +133,7 @@ export const INFO_CHOICES: Partial<Record<Attribute, readonly string[]>> = {
     "Урологические прокладки",
     "Вкладыши для груди",
     "Трусики для рожениц",
-    "Зубная щётка",
+    "Зубная щетка",
     "Зубная нить",
     "Бритва",
     "Сменные кассеты",
@@ -144,7 +144,7 @@ export const INFO_CHOICES: Partial<Record<Attribute, readonly string[]>> = {
     "Кухня и плита",
     "Ванная и сантехника",
     "Унитаз",
-    "Стёкла и зеркала",
+    "Стекла и зеркала",
     "Пол",
     "Ковры и мебель",
     "Люстры и хрусталь",
@@ -172,28 +172,28 @@ export const INFO_CHOICES: Partial<Record<Attribute, readonly string[]>> = {
     "Снятие макияжа",
     "Душ",
     "Ванна",
-    "Бритьё",
+    "Бритье",
     "После бритья",
     "Депиляция",
     "Защита от солнца",
     "Укладка",
     "Термозащита",
-    "Объём",
+    "Объем",
     "Восстановление",
     "Увлажнение",
     "Против перхоти",
     "Против выпадения",
     "Полость рта",
-    "Дёсны",
+    "Десны",
     "Чувствительные зубы",
     "Отбеливание",
     "Защита от кариеса",
     "Свежее дыхание",
     "Универсальное",
   ],
-  "Тип волос": ["Нормальные", "Жирные", "Сухие", "Окрашенные", "Повреждённые", "Тонкие", "Все типы"],
+  "Тип волос": ["Нормальные", "Жирные", "Сухие", "Окрашенные", "Поврежденные", "Тонкие", "Все типы"],
   "Тип кожи": ["Нормальная", "Сухая", "Жирная", "Комбинированная", "Чувствительная", "Все типы"],
-  Жёсткость: ["Ультрамягкая", "Мягкая", "Средняя", "Жёсткая"],
+  Жесткость: ["Ультрамягкая", "Мягкая", "Средняя", "Жесткая"],
   Материал: [
     "Микрофибра",
     "Поролон",
@@ -213,10 +213,10 @@ export const INFO_CHOICES: Partial<Record<Attribute, readonly string[]>> = {
   "Тип белья": [
     "Белое",
     "Цветное",
-    "Чёрное и тёмное",
+    "Черное и темное",
     "Детское",
     "Деликатное",
-    "Шерсть и шёлк",
+    "Шерсть и шелк",
     "Спортивное",
     "Универсальное",
   ],
@@ -271,7 +271,7 @@ const UNIT_SPELLING: Record<string, string> = {
  * separate buttons. Anything that is not a plain number with a unit is only tidied of extra spaces.
  */
 export function formatValue(attribute: Attribute, value: string): string {
-  const text = value.trim().replace(/\s+/g, " ");
+  const text = value.trim().replace(/\s+/g, " ").replace(/ё/g, "е").replace(/Ё/g, "Е");
   const match = /^(\d+(?:[.,]\d+)?) ?([a-zа-я]+)\.?$/i.exec(text);
   const unit = match && UNIT_SPELLING[match[2].toLowerCase()];
   if (unit) return `${match[1].replace(".", ",")} ${unit}`;
@@ -281,17 +281,26 @@ export function formatValue(attribute: Attribute, value: string): string {
 
 /** A bare number for a volume or a weight says nothing: 1 may be a litre or a kilogram. */
 export function missingUnit(options: VariantOptions): string | null {
-  if (options["Объём"] && /^[\d.,]+$/.test(options["Объём"])) return "Объём: укажите мл или л";
+  if (options["Объем"] && /^[\d.,]+$/.test(options["Объем"])) return "Объем: укажите мл или л";
   if (options["Вес"] && /^[\d.,]+$/.test(options["Вес"])) return "Вес: укажите г или кг";
   return null;
 }
+
+// The shop writes without «ё», and rows saved before that rule still carry these keys.
+const LEGACY_KEYS: Partial<Record<Attribute, string>> = {
+  Объем: "Объ\u0451м",
+  Жесткость: "Ж\u0451сткость",
+  Слоев: "Сло\u0451в",
+  "Вес ребенка": "Вес реб\u0451нка",
+};
 
 /** The stored jsonb as options; anything unrecognised is dropped. */
 export function parseVariantOptions(raw: unknown): VariantOptions {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
   const out: VariantOptions = {};
   for (const attribute of ATTRIBUTES) {
-    const value = (raw as Record<string, unknown>)[attribute];
+    const stored = raw as Record<string, unknown>;
+    const value = stored[attribute] ?? stored[LEGACY_KEYS[attribute] ?? ""];
     if (typeof value === "string" && value.trim()) out[attribute] = formatValue(attribute, value);
   }
   return out;
@@ -396,7 +405,7 @@ export function compareValues(a: string, b: string): number {
 
 /** A starting value read from the product name, for the attributes a name usually states. */
 export function guessValue(attribute: Attribute, name: string): string {
-  const units = { Объём: ["мл", "л"], Вес: ["г", "гр", "кг"], Количество: ["шт"] }[attribute as string];
+  const units = { Объем: ["мл", "л"], Вес: ["г", "гр", "кг"], Количество: ["шт"] }[attribute as string];
   if (!units) return "";
   const all = [...name.matchAll(new RegExp(SIZE_PATTERN, "gi"))].filter((m) => units.includes(m[2].toLowerCase()));
   const last = all.at(-1);
@@ -442,13 +451,8 @@ export function buildVariantRows(variants: Variant[], currentId: number): Varian
   if (!current || variants.length < 2) return [];
   // A value the whole group shares is still shown, as its one button: it says what the product is.
   const rows = inRowOrder(attributesOf(variants));
-  // Photos in one row only — the same pack twice says nothing and costs a phone two lines. The first of
-  // these that offers a choice gets them.
-  const photoRow = (["Цвет", "Аромат", "Вид"] as const).find(
-    (a) => new Set(variants.flatMap((v) => v.options[a] ?? [])).size > 1,
-  );
 
-  return rows.flatMap((attribute, index) => {
+  const built = rows.flatMap((attribute, index) => {
     const selected = current.options[attribute];
     // A diaper's size or a pad's drops may settle how many are in the pack: a row of counts would offer nothing of its own.
     if (!selected || (attribute === "Количество" && followsFromSize(variants, rows))) return [];
@@ -459,6 +463,12 @@ export function buildVariantRows(variants: Variant[], currentId: number): Varian
     const score = (v: Variant) => rows.reduce((sum, a, i) => sum + (same(v, a) ? 2 ** (rows.length - i) : 0), 0);
     const pool = narrowed ? variants.filter(fits) : variants;
     const values = [...new Set(pool.flatMap((v) => v.options[attribute] ?? []))].sort(compareValues);
+    // «Вид: Лимон» and then «Аромат: Лимон» as its only button says the same thing twice.
+    const repeats =
+      narrowed &&
+      values.length === 1 &&
+      rows.slice(0, index).some((a) => current.options[a]?.toLowerCase() === selected.toLowerCase());
+    if (repeats) return [];
 
     const choices = values.map((value) => {
       const variant =
@@ -467,8 +477,15 @@ export function buildVariantRows(variants: Variant[], currentId: number): Varian
           : variants.filter((v) => v.options[attribute] === value).sort((a, b) => score(b) - score(a))[0];
       return { value, variant, selected: value === selected, exact: fits(variant) };
     });
-    return [{ attribute, pictured: attribute === photoRow, current: selected, choices }];
+    return [{ attribute, pictured: false, current: selected, choices }];
   });
+
+  // Photos in one row only — the same pack twice says nothing and costs a phone two lines. The first of
+  // these that is shown and offers a choice gets them.
+  const photoRow = (["Цвет", "Аромат", "Вид"] as const).find(
+    (a) => built.some((r) => r.attribute === a) && new Set(variants.flatMap((v) => v.options[a] ?? [])).size > 1,
+  );
+  return built.map((r) => ({ ...r, pictured: r.attribute === photoRow }));
 }
 
 // «250 мл» and «250мл», «Ананас & Кокос» and «Ананас и кокос» must compare equal.
@@ -527,8 +544,9 @@ export function cartName(name: string, rawOptions: unknown): string {
   const stated = words(name);
   // The same amount in another unit is stated too: «3000г» says «3 кг».
   const sizes = [...name.matchAll(new RegExp(SIZE_PATTERN, "gi"))].map((m) => amount(m[0]));
-  const missing = VARIANT_ATTRIBUTES.flatMap((a) => options[a] ?? []).filter(
-    (v) => !states(stated, v, name) && !(amount(v) != null && sizes.includes(amount(v))),
-  );
+  // «Вид» and «Аромат» may hold one word: it is added once.
+  const values = VARIANT_ATTRIBUTES.flatMap((a) => options[a] ?? []);
+  const unique = values.filter((v, i) => values.findIndex((w) => w.toLowerCase() === v.toLowerCase()) === i);
+  const missing = unique.filter((v) => !states(stated, v, name) && !(amount(v) != null && sizes.includes(amount(v))));
   return missing.length ? `${name} (${missing.join(", ")})` : name;
 }

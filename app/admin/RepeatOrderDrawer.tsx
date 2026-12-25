@@ -109,7 +109,7 @@ export default function RepeatOrderDrawer({ orderId, onClose, onCreated }: Props
       onSave={handleCreate}
       saveDisabled={!draft}
       saveLabel="Создать заказ"
-      savingLabel="Создаём..."
+      savingLabel="Создаем..."
       error={error}
       wide
     >

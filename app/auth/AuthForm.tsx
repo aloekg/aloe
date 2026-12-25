@@ -166,7 +166,7 @@ export default function AuthForm({ banner, next = "/", onAuthenticated, installH
       <form onSubmit={handleSubmit} noValidate className="border border-gray-300 rounded-xl p-6 flex flex-col gap-4">
         {isReset && (
           <p className="text-sm text-gray-600">
-            Укажите email, на который зарегистрирован аккаунт — пришлём ссылку для смены пароля.
+            Укажите email, на который зарегистрирован аккаунт — пришлем ссылку для смены пароля.
           </p>
         )}
 
@@ -226,7 +226,7 @@ export default function AuthForm({ banner, next = "/", onAuthenticated, installH
             value={confirm}
             onChange={setConfirm}
             autoComplete="new-password"
-            placeholder="Ещё раз"
+            placeholder="Еще раз"
             error={fieldErrors.confirm}
           />
         )}
@@ -327,7 +327,7 @@ function CheckMailboxNotice({
       if (error) {
         setStatus({ kind: "error", text: translateError(error) });
       } else {
-        setStatus({ kind: "ok", text: "Письмо отправлено ещё раз." });
+        setStatus({ kind: "ok", text: "Письмо отправлено еще раз." });
         setCooldown(RESEND_COOLDOWN_SECONDS);
       }
     } catch {
@@ -375,7 +375,7 @@ function CheckMailboxNotice({
           ? "Отправляем..."
           : cooldown > 0
             ? `Отправить повторно через ${cooldown} с`
-            : "Отправить письмо ещё раз"}
+            : "Отправить письмо еще раз"}
       </Button>
 
       <Button type="button" variant="ghost" onClick={onBackToLogin} className="text-sm hover:underline">

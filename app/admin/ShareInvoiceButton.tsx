@@ -65,7 +65,7 @@ export default function ShareInvoiceButton({ orderId, revision }: { orderId: num
 
     setHeld({ revision, file: pdf });
     // Safari spends the user activation during the fetch, so the PDF is kept for a second tap.
-    if (!(await openSheet(pdf))) show("Нажмите ещё раз, чтобы отправить", "info");
+    if (!(await openSheet(pdf))) show("Нажмите еще раз, чтобы отправить", "info");
   }
 
   return (

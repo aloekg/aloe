@@ -15,7 +15,7 @@ const PAGE_SIZE = 20;
 const TABS: { value: string; label: string }[] = [
   { value: "pending", label: "На модерации" },
   { value: "approved", label: "Опубликованные" },
-  { value: "rejected", label: "Отклонённые" },
+  { value: "rejected", label: "Отклоненные" },
   { value: "all", label: "Все" },
 ];
 
@@ -98,7 +98,7 @@ export default function AdminReviews({
                         {review.products.name}
                       </Link>
                     ) : (
-                      <span className="text-sm font-medium text-gray-500">Товар удалён</span>
+                      <span className="text-sm font-medium text-gray-500">Товар удален</span>
                     )}
                     <div className="flex items-center gap-2 mt-1">
                       <StarRating average={review.rating} />

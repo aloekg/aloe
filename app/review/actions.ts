@@ -49,7 +49,7 @@ export async function submitReview({
     order = await getOrderByReviewToken(admin, token);
   } catch (err) {
     console.error("[reviews] token lookup failed", err);
-    return fail("Не удалось проверить ссылку. Попробуйте ещё раз.");
+    return fail("Не удалось проверить ссылку. Попробуйте еще раз.");
   }
   // Same message for unknown and undelivered tokens on purpose: do not confirm a token exists.
   if (!order || !orderCanBeReviewed(order.status)) return fail("Ссылка недействительна.");
@@ -82,7 +82,7 @@ export async function submitReview({
       return fail("Вы уже оценили этот товар. Изменить отзыв можно в профиле, во вкладке «Отзывы».");
     }
     console.error("[reviews] insert failed:", error.message);
-    return fail("Не удалось сохранить отзыв. Попробуйте ещё раз.");
+    return fail("Не удалось сохранить отзыв. Попробуйте еще раз.");
   }
 
   if (!order.user_id) {

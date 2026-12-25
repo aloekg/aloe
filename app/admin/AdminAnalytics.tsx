@@ -107,7 +107,7 @@ export default function AdminAnalytics({ report, insights, previous, period, inc
             onChange={(e) => applyFilters({ includeCancelled: e.target.checked })}
             className="h-4 w-4 accent-green-600"
           />
-          Считать отменённые
+          Считать отмененные
         </label>
       </div>
 
@@ -177,7 +177,7 @@ export default function AdminAnalytics({ report, insights, previous, period, inc
             <div className="space-y-4">
               {report.orders === 0 && (
                 <p className="rounded-lg bg-gray-50 p-3 text-sm text-gray-600">
-                  Все заказы за период отменены — включите «Считать отменённые», чтобы увидеть суммы.
+                  Все заказы за период отменены — включите «Считать отмененные», чтобы увидеть суммы.
                 </p>
               )}
 

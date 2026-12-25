@@ -73,7 +73,7 @@ export default function PasswordChangeForm({ email }: { email: string }) {
 
       {done && (
         <p role="status" className="mt-3 text-sm text-green-700 bg-green-50 rounded-lg px-3 py-2">
-          Пароль изменён.
+          Пароль изменен.
         </p>
       )}
     </div>

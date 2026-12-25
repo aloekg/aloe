@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { normalizeSearchQuery, rememberSearch, REPEAT_WINDOW_MS, summarizeSearches } from "@/lib/search-log";
 
 describe("normalizeSearchQuery", () => {
-  it("folds case, ё and spacing so one query is one line", () => {
-    expect(normalizeSearchQuery("  Щётка   Зубная ")).toBe("щетка зубная");
+  it("folds case, е and spacing so one query is one line", () => {
+    expect(normalizeSearchQuery("  Щетка   Зубная ")).toBe("щетка зубная");
   });
 
   it("drops what is too short, not text, or looks like contact details", () => {

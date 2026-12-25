@@ -197,7 +197,8 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           <FavoriteButton productId={product.id} />
         </div>
 
-        <div className="flex flex-col">
+        {/* `min-w-0`: a scrolling variant row must not widen the column past the screen. */}
+        <div className="flex min-w-0 flex-col">
           <Link href={catalogHref} className="text-sm text-green-700 hover:underline mb-2 w-fit">
             {product.category}
           </Link>

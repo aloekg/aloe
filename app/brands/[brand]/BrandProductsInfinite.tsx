@@ -64,7 +64,7 @@ export default function BrandProductsInfinite({ brandId, brandName, initialProdu
       <div ref={sentinelRef} className="h-px" />
       {/* Always mounted, so the live region exists before its first message. */}
       <p role="status" aria-live="polite" className="text-center text-sm text-gray-500 py-4 empty:hidden">
-        {loading ? "Загружаем ещё товары…" : exhausted && total > BRAND_PAGE_SIZE ? "Это все товары бренда" : ""}
+        {loading ? "Загружаем еще товары…" : exhausted && total > BRAND_PAGE_SIZE ? "Это все товары бренда" : ""}
       </p>
     </>
   );
