@@ -10,7 +10,7 @@ export default function LabelProductsSkeleton({ title }: { title: string }) {
       <MobileHeader title={title} withBackButton />
       <MainContainer>
         <Skeleton className="hidden md:block h-8 w-40 mb-4" />
-        <ProductGridSkeleton count={12} />
+        <ProductGridSkeleton count={24} paged />
       </MainContainer>
     </>
   );

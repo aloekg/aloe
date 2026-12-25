@@ -7,7 +7,7 @@ import ProductCard from "./ProductCard";
 import ProductGrid from "./ProductGrid";
 import Title from "./Title";
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 24;
 
 interface Props {
   label: string;
@@ -43,7 +43,7 @@ export default async function LabelProductsPage({
           <p className="text-gray-500 text-sm">{emptyText}</p>
         ) : (
           <>
-            <ProductGrid>
+            <ProductGrid paged>
               {products.map((p, i) => (
                 <ProductCard key={p.id} product={p} preload={i === 0} />
               ))}

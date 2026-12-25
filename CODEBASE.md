@@ -647,6 +647,11 @@ a response the route caches for a day (`revalidate = 86400`).
 
 **Category page virtual scroll:** `/catalog/[slug]` renders all subcategory sections on one page using `VirtualCategoryContent` (`@tanstack/react-virtual` window virtualizer). `SubcategoryFilter` shows pills that jump to sections. The two are decoupled via module-level singletons: `lib/section-scroll.ts` (imperative scroll command) and `lib/active-section.ts` (pub/sub for the visible section id) — no shared React state or prop drilling needed.
 
+**Paged grids are full rows.** `ProductGrid paged` (/search, /popular, /new, /sale, brand pages and
+their skeletons) has fixed column counts, 2 / 3 / 4 / 6 / 8, which all divide the page size of 24;
+auto-fill gave seven columns on a wide screen and a ragged last row on every page. Keep a new page
+size or breakpoint to that rule. The category page and favorites are not paged and still auto-fill.
+
 **`ProductCard` is `React.memo`-wrapped:** it renders inside the virtualized category grid, carousels, and infinite-scroll brand pages, whose parents re-render on every scroll tick / page load — memoizing avoids re-rendering every visible card (and its `AddToCart`/`FavoriteButton` children) when its own props haven't changed.
 
 **The search brand facet is ids, not rows.** `getBrandIdsForSearch()` selects only `brand_id` from
