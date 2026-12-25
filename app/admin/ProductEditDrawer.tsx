@@ -190,6 +190,19 @@ export default function ProductEditDrawer({
         )}
       </Field>
 
+      <Field label="Ключевые слова для поиска">
+        {(id) => (
+          <textarea
+            id={id}
+            value={editing.search_keywords ?? ""}
+            maxLength={1000}
+            onChange={(e) => onChange("search_keywords", e.target.value || null)}
+            className={`${inp} min-h-20 resize-y text-xs`}
+            placeholder="Через запятую, как товар называют покупатели: фейри, от жира"
+          />
+        )}
+      </Field>
+
       <Field label="SEO текст (keywords / title / description)">
         {(id) => (
           <textarea
