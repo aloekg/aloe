@@ -57,6 +57,7 @@
 /popular                    # Auto-derived from purchase_count (see note below), not a label
 /new /sale                  # Label-based product pages
 /admin                      # Admin dashboard (role: admin)
+/admin/search               # What customers searched for in 30 days, and what found nothing
 /admin/analytics            # Sales dashboard — totals vs previous period, trends, catalogue and customer insights
 /admin/orders               # Order management
 /admin/products             # Product CRUD
@@ -776,6 +777,23 @@ The heatmap's green steps start at green-500, not a pale tint: checked with the 
 validator, anything lighter falls under 2:1 against the white card. Changing a filter runs inside a
 transition — the report dims under a loader centred in the viewport and the filters are disabled
 until it lands, because `loading.tsx` only covers entering the route, not a search-param change.
+
+**Search log.** `/search` records what was searched and how much it found (`search_queries`:
+`query`, `results`, `created_at` — no user, IP or session; service role only). It is written from the
+browser (`SearchLogger` → `logSearch()` in `app/search/actions.ts`) after the query has stayed on
+screen for 2.5s, because the phone's search field navigates while the customer is still typing. Only
+page 1 without filters counts, and the same query from one browser only once in 30 minutes (a reload or "back" is not a new search); queries that look like a phone or email are dropped; the server counts
+the results itself. The desktop header's dropdown is not logged until the query is submitted.
+`/admin/search` shows the last 30 days (`lib/search-log.ts`, `tests/search-log.test.ts`).
+
+**Smart search.** `/search`, the header dropdown and the admin order editor's product lookup all go
+through the `search_products(terms, fuzzy, phrase)` function. It reads `products.search_text`, generated
+from the name and `products.search_keywords`; `searchTerms()` (`lib/search-terms.ts`) drops small
+words and Russian endings, a term must start a word, and only when that finds nothing is a near match
+accepted (typos). The default order puts the whole phrase first, then name matches. Keywords are
+editable in the product drawer and filled for the rest by `scripts/generate-search-keywords.mjs` from
+the per-category and per-brand dictionaries in `scripts/data/search-keywords.mjs` — it touches only
+products that have none unless `--overwrite`. Run it after adding products.
 
 **Admin list pages** (products/categories/brands/orders) share `useAdminListNav()` (syncs filters to the URL query string, resets pagination on filter change) and `useDebouncedSearch()` (debounces search input before triggering navigation).
 

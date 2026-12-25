@@ -33,6 +33,7 @@ const empty: ProductInput = {
   description: null,
   brand_id: null,
   seo_text: null,
+  search_keywords: null,
   published: true,
 };
 
@@ -107,6 +108,7 @@ export default function AdminProducts({
       description: p.description ?? null,
       brand_id: p.brand_id ?? null,
       seo_text: p.seo_text ?? null,
+      search_keywords: p.search_keywords ?? null,
       published: p.published ?? false,
     });
     setError("");
