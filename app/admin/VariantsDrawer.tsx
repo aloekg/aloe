@@ -29,7 +29,10 @@ export default function VariantsDrawer({ ids, onClose, onSaved }: Props) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
-  const { results } = useProductAutocomplete(query, 30);
+  const { results } = useProductAutocomplete(query, 100);
+  // Kept across queries, so products found by different searches go in together.
+  const [picked, setPicked] = useState<Set<number>>(new Set());
+  const [adding, setAdding] = useState(false);
 
   // The selection is fixed for as long as the drawer is open.
   const [requested] = useState(ids);
@@ -49,12 +52,22 @@ export default function VariantsDrawer({ ids, onClose, onSaved }: Props) {
     };
   }, [requested]);
 
-  /** Brings the product in with its own values, and its group if it has one. */
-  async function addMember(id: number) {
-    setQuery("");
+  function togglePicked(id: number) {
+    setPicked((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }
+
+  /** Brings the ticked products in with their own values, and their groups if they have one. */
+  async function addPicked() {
+    setAdding(true);
     setError("");
-    const result = await getVariantDraft([id]);
+    const result = await getVariantDraft([...picked]);
+    setAdding(false);
     if (!result.ok) return setError(result.error);
+    setPicked(new Set());
     const added = result.draft.members.filter((a) => !members!.some((m) => m.id === a.id));
     const all = [...members!, ...added];
     const next = VARIANT_ATTRIBUTES.filter((a) => attributes.includes(a) || all.some((m) => m.options[a] != null));
@@ -188,16 +201,18 @@ export default function VariantsDrawer({ ids, onClose, onSaved }: Props) {
               />
             </div>
             {query.length >= MIN_QUERY && (
-              <ul className="mt-1 max-h-60 overflow-y-auto rounded-lg border border-gray-300">
+              <ul className="mt-1 max-h-72 overflow-y-auto overscroll-contain rounded-lg border border-gray-300">
                 {results
                   .filter((p) => !members.some((m) => m.id === p.id))
                   .map((p) => (
                     <li key={p.id}>
-                      <Button
-                        type="button"
-                        onClick={() => addMember(p.id)}
-                        className="w-full flex items-center gap-2 px-2 py-1.5 text-left text-sm hover:bg-gray-50"
-                      >
+                      <label className="flex items-center gap-2 px-2 py-1.5 text-sm cursor-pointer hover:bg-gray-50">
+                        <input
+                          type="checkbox"
+                          checked={picked.has(p.id)}
+                          onChange={() => togglePicked(p.id)}
+                          className="w-4 h-4 shrink-0 accent-green-600"
+                        />
                         <span className="relative w-8 h-8 shrink-0">
                           <Image
                             src={p.thumbnail_url || p.image_url}
@@ -208,10 +223,26 @@ export default function VariantsDrawer({ ids, onClose, onSaved }: Props) {
                           />
                         </span>
                         <span className="line-clamp-2">{p.name}</span>
-                      </Button>
+                      </label>
                     </li>
                   ))}
               </ul>
+            )}
+            {picked.size > 0 && (
+              <div className="mt-2 flex items-center gap-3">
+                <Button
+                  type="button"
+                  variant="primary"
+                  onClick={addPicked}
+                  disabled={adding}
+                  className="px-3 py-1.5 text-sm font-medium rounded-lg"
+                >
+                  {adding ? "Добавляем..." : `Добавить выбранные (${picked.size})`}
+                </Button>
+                <Button type="button" onClick={() => setPicked(new Set())} className="text-sm text-gray-500">
+                  Сбросить
+                </Button>
+              </div>
             )}
           </div>
 
