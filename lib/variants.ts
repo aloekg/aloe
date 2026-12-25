@@ -1,6 +1,6 @@
 // A fixed list, not free text: «Объем», «Объём» and «Литраж» would become three rows on one product.
 // The order here is the order of the rows on the product page.
-export const VARIANT_ATTRIBUTES = ["Аромат", "Цвет", "Вид", "Объём", "Вес", "Количество", "Размер"] as const;
+export const VARIANT_ATTRIBUTES = ["Аромат", "Цвет", "Вид", "Размер", "Объём", "Вес", "Количество"] as const;
 export type VariantAttribute = (typeof VARIANT_ATTRIBUTES)[number];
 
 // Said about a product, never a button: two powders are not variants of each other for both washing by
@@ -10,6 +10,8 @@ export const INFO_ATTRIBUTES = [
   "Тип товара",
   "Назначение",
   "Материал",
+  "Вес ребёнка",
+  "Обхват талии",
   "Тип белья",
   "Тип стирки",
   "Особенности",
@@ -70,6 +72,13 @@ export const INFO_CHOICES: Partial<Record<Attribute, readonly string[]>> = {
     "Крючки",
     "Посуда и кухонные принадлежности",
     "Декор и свет",
+    "Одноразовая посуда",
+    "Туалетная бумага",
+    "Бумажные полотенца",
+    "Бумажные салфетки",
+    "Подгузники",
+    "Подгузники-трусики",
+    "Пелёнки",
   ],
   Назначение: [
     "Посуда",
@@ -111,6 +120,7 @@ export const INFO_CHOICES: Partial<Record<Attribute, readonly string[]>> = {
     "Стекло",
     "Дерево",
     "Парафин",
+    "Бамбук",
   ],
   "Тип белья": [
     "Белое",
@@ -123,7 +133,16 @@ export const INFO_CHOICES: Partial<Record<Attribute, readonly string[]>> = {
     "Универсальное",
   ],
   "Тип стирки": ["Автомат", "Ручная", "Автомат и ручная"],
-  Особенности: ["Концентрат", "Антибактериальный", "Гипоаллергенный", "Без запаха", "Без фосфатов", "Без хлора", "Эко"],
+  Особенности: [
+    "Концентрат",
+    "Ночные",
+    "Антибактериальный",
+    "Гипоаллергенный",
+    "Без запаха",
+    "Без фосфатов",
+    "Без хлора",
+    "Эко",
+  ],
 };
 
 // A row of buttons per attribute that differs: more would fill a phone screen before the price.
@@ -267,8 +286,11 @@ function amount(value: string): number | null {
   return match ? Number(match[1].replace(",", ".")) * UNITS[match[2].toLowerCase()] : null;
 }
 
-/** 250 мл before 1 л; anything without a unit sorts as text, with numbers compared as numbers. */
+/** S before L, 250 мл before 1 л; anything without a unit sorts as text, with numbers compared as numbers. */
 export function compareValues(a: string, b: string): number {
+  const i = SIZE_ORDER.indexOf(a.toUpperCase());
+  const j = SIZE_ORDER.indexOf(b.toUpperCase());
+  if (i >= 0 && j >= 0) return i - j;
   const x = amount(a);
   const y = amount(b);
   return x != null && y != null ? x - y : a.localeCompare(b, "ru", { numeric: true });
@@ -298,6 +320,21 @@ export type VariantRow = {
   choices: { value: string; variant: Variant; selected: boolean; exact: boolean }[];
 };
 
+function followsFromSize(variants: Variant[], rows: VariantAttribute[]): boolean {
+  if (!rows.includes("Размер")) return false;
+  const above = rows.slice(0, rows.indexOf("Количество"));
+  const counts = new Map<string, string>();
+  return variants.every((v) => {
+    const key = above.map((a) => v.options[a]).join("|");
+    const count = v.options["Количество"] ?? "";
+    if (!counts.has(key)) counts.set(key, count);
+    return counts.get(key) === count;
+  });
+}
+
+// Clothing and diaper sizes go from small to large, which the alphabet does not.
+const SIZE_ORDER = ["NB", "XS", "S", "M", "L", "XL", "XXL", "XXXL"];
+
 /**
  * One row of buttons per attribute. A button keeps the rows above it and as much of those below as it
  * can. A scent the rows above rule out is left out; a size is shown anyway, marked `exact: false`.
@@ -315,7 +352,8 @@ export function buildVariantRows(variants: Variant[], currentId: number): Varian
 
   return rows.flatMap((attribute, index) => {
     const selected = current.options[attribute];
-    if (!selected) return [];
+    // A diaper's size settles how many are in the pack: a row of counts would offer nothing of its own.
+    if (!selected || (attribute === "Количество" && followsFromSize(variants, rows))) return [];
     const narrowed = KIND.includes(attribute);
     const same = (v: Variant, a: VariantAttribute) => v.options[a] === current.options[a];
     const fits = (v: Variant) => rows.slice(0, index).every((a) => same(v, a));
@@ -347,6 +385,8 @@ function words(text: string): string[] {
       .replace(/(\d),(\d)/g, "$1.$2")
       .replace(/(\d)\s+(мл|кг|гр|л|г|шт)(?![а-я])/g, "$1$2")
       .replace(/(\d)гр(?![а-я])/g, "$1г")
+      // «90х60» and «90х60 см» are one size.
+      .replace(/(\d)\s*см(?![а-я])/g, "$1")
       .split(/[^a-zа-я0-9.]+/)
       .map((w) => w.replace(/^\.+|\.+$/g, ""))
       .filter((w) => w.length > 1)
@@ -355,8 +395,12 @@ function words(text: string): string[] {
 
 /** Whether the name already states the value, allowing for a Russian ending («лимона» for «Лимон»). */
 function states(name: string[], value: string, raw: string): boolean {
-  // A glove size is one letter, which `words()` drops as noise.
-  if (/^[sml]$/i.test(value)) return new RegExp(`(^|[^a-zа-яё])${value}([^a-zа-яё]|$)`, "i").test(raw);
+  // A glove or diaper size is one character («M», «3», «4+»), which `words()` drops as noise. A digit
+  // inside a range is not a size: «3-6 кг» does not say «3».
+  if (/^([sml]|\d\+?)$/i.test(value)) {
+    const token = value.replace("+", "\\+");
+    return new RegExp(`(?<![a-zа-яё0-9.,-])${token}(?![a-zа-яё0-9+-]|[.,]\\d)`, "i").test(raw);
+  }
   const wanted = words(value);
   return (
     wanted.length > 0 &&

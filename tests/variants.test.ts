@@ -275,3 +275,33 @@ describe("cartName and a one-letter size", () => {
     expect(cartName("Перчатки Wally Plastic", { Размер: "M" })).toBe("Перчатки Wally Plastic (M)");
   });
 });
+
+describe("sizes", () => {
+  const diaper = (id: number, size: string, count: string): Variant => ({
+    id,
+    price: 100,
+    image_url: "a.webp",
+    thumbnail_url: null,
+    options: { Размер: size, Количество: count },
+  });
+  const attributes = (variants: Variant[]) => buildVariantRows(variants, 1).map((r) => r.attribute);
+
+  it("orders letter sizes from small to large", () => {
+    expect(["XL", "M", "NB", "XXL", "L", "S"].sort(compareValues)).toEqual(["NB", "S", "M", "L", "XL", "XXL"]);
+  });
+
+  it("hides the counts that the size settles, and keeps the ones it does not", () => {
+    expect(attributes([diaper(1, "M", "62 шт"), diaper(2, "L", "54 шт")])).toEqual(["Размер"]);
+    expect(attributes([diaper(1, "M", "62 шт"), diaper(2, "M", "21 шт")])).toEqual(["Размер", "Количество"]);
+  });
+
+  it("does not repeat a diaper size the name already has", () => {
+    expect(cartName("Huggies Ultra Comfort 4+ , для мальчиков", { Размер: "4+" })).toBe(
+      "Huggies Ultra Comfort 4+ , для мальчиков",
+    );
+    expect(cartName("Huggies Elite Soft Подгузники 12-17 кг", { Размер: "5" })).toBe(
+      "Huggies Elite Soft Подгузники 12-17 кг (5)",
+    );
+    expect(cartName("Пеленки SENI SOFT 90х60", { Размер: "90х60 см" })).toBe("Пеленки SENI SOFT 90х60");
+  });
+});

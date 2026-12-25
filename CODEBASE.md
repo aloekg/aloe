@@ -654,7 +654,8 @@ requires them of a grouped one. `cartName()` appends to a cart or order line wha
 and the name does not. Price, photo, cart, orders, reviews and URL stay per product; `VariantPicker` on the
 product page and in the quick view only offers the siblings. Lists still show every variant as its
 own card. Attribute names come from a fixed list in `lib/variants.ts` (values are free text), at most three of
-them differing within a group, a row of buttons each (a value the whole group shares is shown too, as
+them differing within a group, a row of buttons each, small to large for letter sizes, and no
+row of counts where the size already settles the count (a value the whole group shares is shown too, as
 one selected button). «Вид», «Цвет», «Аромат» come first and each
 narrows the rows under it (on «Белое» only its scents); sizes are all shown, dashed where the
 combination does not exist. Photos sit on one row only, the first of «Цвет», «Аромат», «Вид» that offers a choice. The admin selects products in `/admin/products` → «Объединить в варианты»
@@ -665,7 +666,7 @@ buttons are plain `<a>`: a `<Link>` would be intercepted into the quick view. In
 a variant does not remount it.
 
 **Characteristics that only describe** (`INFO_ATTRIBUTES` in `lib/variants.ts`: «Тип средства»,
-«Тип товара», «Назначение», «Материал», «Тип белья», «Тип стирки», «Особенности», «Стирок», «Страна»)
+«Тип товара», «Назначение», «Материал», «Вес ребёнка», «Обхват талии», «Тип белья», «Тип стирки», «Особенности», «Стирок», «Страна»)
 live in the same `variant_options` jsonb. They never make variant buttons and are not added to cart
 names; `ProductSpecs` lists them on the
 product page and in the quick view, together with any variant attribute the picker does not already
