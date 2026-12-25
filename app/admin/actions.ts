@@ -28,6 +28,7 @@ import {
   attributesOf,
   MAX_VARIANT_VALUE,
   MAX_VARIANTS,
+  missingUnit,
   parseVariantOptions,
   validateVariantGroup,
   VARIANT_ATTRIBUTES,
@@ -400,6 +401,8 @@ export async function upsertProduct(
     if (Object.values(options).some((v) => v.length > MAX_VARIANT_VALUE)) {
       return { ok: false, error: "Слишком длинное значение характеристики" };
     }
+    const unitless = missingUnit(options);
+    if (unitless) return { ok: false, error: unitless };
     fields.variant_options = Object.keys(options).length ? options : null;
   }
 

@@ -12,13 +12,47 @@ export const MAX_VARIANTS = 50;
 // Told apart by the photo, so their buttons carry it.
 const PICTURED: readonly VariantAttribute[] = ["Аромат", "Цвет", "Вид"];
 
+// What an admin may type → how it is stored.
+const UNIT_SPELLING: Record<string, string> = {
+  мл: "мл",
+  ml: "мл",
+  л: "л",
+  l: "л",
+  г: "г",
+  гр: "г",
+  g: "г",
+  кг: "кг",
+  kg: "кг",
+  шт: "шт",
+};
+
+/**
+ * One spelling per size: «750мл», «750  МЛ» and «750 ml» are all «750 мл», so they cannot become
+ * separate buttons. Anything that is not a plain number with a unit is only tidied of extra spaces.
+ */
+export function formatValue(attribute: VariantAttribute, value: string): string {
+  const text = value.trim().replace(/\s+/g, " ");
+  const match = /^(\d+(?:[.,]\d+)?) ?([a-zа-я]+)\.?$/i.exec(text);
+  const unit = match && UNIT_SPELLING[match[2].toLowerCase()];
+  if (unit) return `${match[1].replace(".", ",")} ${unit}`;
+  if (attribute === "Количество" && /^\d+$/.test(text)) return `${text} шт`;
+  return text;
+}
+
+/** A bare number for a volume or a weight says nothing: 1 may be a litre or a kilogram. */
+export function missingUnit(options: VariantOptions): string | null {
+  if (options["Объём"] && /^[\d.,]+$/.test(options["Объём"])) return "Объём: укажите мл или л";
+  if (options["Вес"] && /^[\d.,]+$/.test(options["Вес"])) return "Вес: укажите г или кг";
+  return null;
+}
+
 /** The stored jsonb as options; anything unrecognised is dropped. */
 export function parseVariantOptions(raw: unknown): VariantOptions {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
   const out: VariantOptions = {};
   for (const attribute of VARIANT_ATTRIBUTES) {
     const value = (raw as Record<string, unknown>)[attribute];
-    if (typeof value === "string" && value.trim()) out[attribute] = value.trim();
+    if (typeof value === "string" && value.trim()) out[attribute] = formatValue(attribute, value);
   }
   return out;
 }
@@ -49,10 +83,13 @@ export function validateVariantGroup(
   const attributes = attributesOf(parsed);
   if (attributes.length === 0) return { ok: false, error: "Добавьте характеристику, которой товары различаются" };
 
+  const unitless = parsed.map((m) => missingUnit(m.options)).find(Boolean);
+  if (unitless) return { ok: false, error: unitless };
+
   const spelling = new Map<string, string>();
   for (const member of parsed) {
     for (const attribute of attributes) {
-      const value = member.options[attribute]?.replace(/\s+/g, " ");
+      const value = member.options[attribute];
       if (!value) continue;
       if (value.length > MAX_VARIANT_VALUE) return { ok: false, error: `«${attribute}»: слишком длинное значение` };
       const key = `${attribute}:${value.toLowerCase().replace(/ё/g, "е")}`;
@@ -100,7 +137,7 @@ export function guessValue(attribute: VariantAttribute, name: string): string {
   if (!units) return "";
   const all = [...name.matchAll(new RegExp(SIZE_PATTERN, "gi"))].filter((m) => units.includes(m[2].toLowerCase()));
   const last = all.at(-1);
-  return last ? `${last[1]} ${last[2].toLowerCase()}` : "";
+  return last ? formatValue(attribute, `${last[1]} ${last[2]}`) : "";
 }
 
 export type Variant = {
