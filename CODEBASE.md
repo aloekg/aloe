@@ -653,9 +653,10 @@ product itself and are edited in the product drawer («Характеристи�
 requires them of a grouped one. `cartName()` appends to a cart or order line whatever the options say
 and the name does not. Price, photo, cart, orders, reviews and URL stay per product; `VariantPicker` on the
 product page and in the quick view only offers the siblings. Lists still show every variant as its
-own card. Attribute names come from a fixed list in `lib/variants.ts` (values are free text), at most two rows of
-buttons per group: «Вид», «Цвет» and «Аромат» share one row («Белое · Горная свежесть»), each size
-attribute is its own. The admin selects products in `/admin/products` → «Объединить в варианты»
+own card. Attribute names come from a fixed list in `lib/variants.ts` (values are free text), at most three of
+them differing within a group, a row of buttons each. «Вид», «Цвет», «Аромат» come first and each
+narrows the rows under it (on «Белое» only its scents); sizes are all shown, dashed where the
+combination does not exist. The admin selects products in `/admin/products` → «Объединить в варианты»
 (`VariantsDrawer`, `getVariantDraft` / `saveVariantGroup`). The siblings are cached per group
 (`getCachedProductVariants`, tags `products` and `variants-<group>`). On the full product page the
 buttons are plain `<a>`: a `<Link>` would be intercepted into the quick view. In the sheet they are

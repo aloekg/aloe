@@ -4,13 +4,13 @@ export const VARIANT_ATTRIBUTES = ["Аромат", "Цвет", "Вид", "Объ
 export type VariantAttribute = (typeof VARIANT_ATTRIBUTES)[number];
 export type VariantOptions = Partial<Record<VariantAttribute, string>>;
 
-// Two rows of buttons at most: more would fill a phone screen before the price.
-export const MAX_VARIANT_ROWS = 2;
+// A row of buttons per attribute that differs: more would fill a phone screen before the price.
+export const MAX_VARIANT_ROWS = 3;
 export const MAX_VARIANT_VALUE = 60;
 export const MAX_VARIANTS = 50;
 
-// What the photo shows. They share one row of buttons, «Белое · Горная свежесть»: a scent usually
-// exists in one kind only, so separate rows would be mostly unavailable combinations. Label order.
+// What the photo shows, in the order of their rows: each narrows the ones under it, so on «Белое» only
+// its scents are offered. Sizes come after and are all shown.
 const KIND: readonly VariantAttribute[] = ["Вид", "Цвет", "Аромат"];
 
 // What an admin may type → how it is stored.
@@ -62,25 +62,10 @@ export function attributesOf(members: { options: VariantOptions }[]): VariantAtt
   return VARIANT_ATTRIBUTES.filter((a) => members.some((m) => m.options[a] != null));
 }
 
-type Axis = { attributes: VariantAttribute[]; pictured: boolean };
-
-/** One row of buttons each: the kind attributes together, every size on its own. Only what differs. */
-function axesOf(members: { options: VariantOptions }[]): Axis[] {
+/** The attributes that make a row of buttons — those that differ — top row first. */
+function rowsOf(members: { options: VariantOptions }[]): VariantAttribute[] {
   const differing = attributesOf(members).filter((a) => new Set(members.flatMap((m) => m.options[a] ?? [])).size > 1);
-  const kind = KIND.filter((a) => differing.includes(a));
-  const sizes = differing.filter((a) => !KIND.includes(a));
-  return [
-    ...(kind.length ? [{ attributes: kind, pictured: true }] : []),
-    ...sizes.map((a) => ({ attributes: [a], pictured: false })),
-  ];
-}
-
-function axisValue(axis: Axis, options: VariantOptions): string {
-  return axis.attributes.flatMap((a) => options[a] ?? []).join(" · ");
-}
-
-function axisTitle({ attributes }: Axis): string {
-  return attributes.map((a, i) => (i ? a.toLowerCase() : a)).join(", ");
+  return [...KIND.filter((a) => differing.includes(a)), ...differing.filter((a) => !KIND.includes(a))];
 }
 
 export type VariantMemberInput = { id: number; options: VariantOptions };
@@ -118,17 +103,21 @@ export function validateVariantGroup(
 
   // Only what differs makes a row of buttons, so only that is required and limited. A value that is the
   // same everywhere (a single volume) may be filled in on one product at a time.
-  const axes = axesOf(parsed);
-  if (axes.length === 0) return { ok: false, error: "Впишите, чем товары различаются" };
-  if (axes.length > MAX_VARIANT_ROWS) {
-    return { ok: false, error: "Различаться может не больше двух вещей, например аромат и объём" };
+  const rows = rowsOf(parsed);
+  if (rows.length === 0) return { ok: false, error: "Впишите, чем товары различаются" };
+  if (rows.length > MAX_VARIANT_ROWS) {
+    return { ok: false, error: `Различаться может не больше ${MAX_VARIANT_ROWS} характеристик` };
   }
+  const kinds = rows.filter((a) => KIND.includes(a));
   const combos = new Set<string>();
   for (const member of parsed) {
-    // Within the kind row one value is enough: a powder for colours may name no scent at all.
-    const empty = axes.find((axis) => !axisValue(axis, member.options));
-    if (empty) return { ok: false, error: `Заполните «${axisTitle(empty)}» у каждого товара` };
-    const combo = axes.map((axis) => axisValue(axis, member.options)).join(" · ");
+    const empty = rows.find((a) => !KIND.includes(a) && !member.options[a]);
+    if (empty) return { ok: false, error: `Заполните «${empty}» у каждого товара` };
+    // One of them is enough: a powder for colours may name no scent at all.
+    if (kinds.length && !kinds.some((a) => member.options[a])) {
+      return { ok: false, error: `Заполните «${kinds[0]}» у каждого товара` };
+    }
+    const combo = rows.flatMap((a) => member.options[a] ?? []).join(" · ");
     if (combos.has(combo)) return { ok: false, error: `Два товара с одинаковым набором: ${combo}` };
     combos.add(combo);
   }
@@ -168,37 +157,40 @@ export type Variant = {
 };
 
 export type VariantRow = {
-  title: string;
+  attribute: VariantAttribute;
   pictured: boolean;
   current: string;
   choices: { value: string; variant: Variant; selected: boolean; exact: boolean }[];
 };
 
 /**
- * One row of buttons per axis. A button leads to the variant that changes only that row;
- * where there is none (`exact: false`), to the one sharing the most of the rest.
+ * One row of buttons per attribute. A button keeps the rows above it and as much of those below as it
+ * can. A scent the rows above rule out is left out; a size is shown anyway, marked `exact: false`.
  */
 export function buildVariantRows(variants: Variant[], currentId: number): VariantRow[] {
   const current = variants.find((v) => v.id === currentId);
   if (!current || variants.length < 2) return [];
-  const axes = axesOf(variants);
+  const rows = rowsOf(variants);
 
-  return axes.flatMap((axis) => {
-    const selected = axisValue(axis, current.options);
+  return rows.flatMap((attribute, index) => {
+    const selected = current.options[attribute];
     if (!selected) return [];
-    const values = [...new Set(variants.map((v) => axisValue(axis, v.options)))].filter(Boolean).sort(compareValues);
-    const others = axes.filter((a) => a !== axis);
-    const shared = (v: Variant) =>
-      others.filter((a) => axisValue(a, v.options) === axisValue(a, current.options)).length;
+    const pictured = KIND.includes(attribute);
+    const same = (v: Variant, a: VariantAttribute) => v.options[a] === current.options[a];
+    const fits = (v: Variant) => rows.slice(0, index).every((a) => same(v, a));
+    // A row above outweighs any number of rows below.
+    const score = (v: Variant) => rows.reduce((sum, a, i) => sum + (same(v, a) ? 2 ** (rows.length - i) : 0), 0);
+    const pool = pictured ? variants.filter(fits) : variants;
+    const values = [...new Set(pool.flatMap((v) => v.options[attribute] ?? []))].sort(compareValues);
 
     const choices = values.map((value) => {
       const variant =
         value === selected
           ? current
-          : variants.filter((v) => axisValue(axis, v.options) === value).sort((a, b) => shared(b) - shared(a))[0];
-      return { value, variant, selected: value === selected, exact: shared(variant) === others.length };
+          : variants.filter((v) => v.options[attribute] === value).sort((a, b) => score(b) - score(a))[0];
+      return { value, variant, selected: value === selected, exact: fits(variant) };
     });
-    return [{ title: axisTitle(axis), pictured: axis.pictured, current: selected, choices }];
+    return [{ attribute, pictured, current: selected, choices }];
   });
 }
 
