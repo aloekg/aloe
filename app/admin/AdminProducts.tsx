@@ -10,6 +10,7 @@ import type { ProductRecord } from "@/types";
 import {
   bulkUpdateProducts,
   deleteProduct,
+  leaveVariantGroup,
   uploadProductImage,
   upsertProduct,
   type BulkProductUpdate,
@@ -158,6 +159,19 @@ export default function AdminProducts({
     then?.(result.id);
   }
 
+  async function leaveVariants(id: number) {
+    if (!confirm("Убрать товар из вариантов? Сам товар и его характеристики останутся.")) return;
+    setSaving(true);
+    setError("");
+    const result = await leaveVariantGroup(id);
+    setSaving(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    router.refresh();
+  }
+
   async function handleDelete(id: number) {
     if (!confirm("Удалить товар?")) return;
     const result = await deleteProduct(id);
@@ -287,6 +301,9 @@ export default function AdminProducts({
           onFileSelect={handleImageFile}
           onSave={() => save()}
           onVariants={editing.id ? () => save((id) => setVariantIds([id])) : undefined}
+          onLeaveVariants={
+            products.some((p) => p.id === editing.id && p.variant_group) ? () => leaveVariants(editing.id!) : undefined
+          }
         />
       )}
 

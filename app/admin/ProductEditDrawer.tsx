@@ -27,6 +27,8 @@ type Props = {
   onSave: () => void;
   /** Saves, then opens the variants drawer. Set for a product that already exists. */
   onVariants?: () => void;
+  /** Set for a product that is in a variant group. */
+  onLeaveVariants?: () => void;
 };
 
 export default function ProductEditDrawer({
@@ -41,6 +43,7 @@ export default function ProductEditDrawer({
   onFileSelect,
   onSave,
   onVariants,
+  onLeaveVariants,
 }: Props) {
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
 
@@ -96,14 +99,26 @@ export default function ProductEditDrawer({
       />
 
       {onVariants && (
-        <button
-          type="button"
-          onClick={onVariants}
-          disabled={saving || uploading}
-          className="text-sm text-green-700 hover:underline cursor-pointer disabled:opacity-50"
-        >
-          Сохранить и добавить варианты →
-        </button>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <button
+            type="button"
+            onClick={onVariants}
+            disabled={saving || uploading}
+            className="text-sm text-green-700 hover:underline cursor-pointer disabled:opacity-50"
+          >
+            {onLeaveVariants ? "Сохранить и настроить варианты →" : "Сохранить и добавить варианты →"}
+          </button>
+          {onLeaveVariants && (
+            <button
+              type="button"
+              onClick={onLeaveVariants}
+              disabled={saving}
+              className="text-sm text-red-600 hover:underline cursor-pointer disabled:opacity-50"
+            >
+              Убрать из вариантов
+            </button>
+          )}
+        </div>
       )}
 
       <Field label="Производитель">
