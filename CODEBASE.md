@@ -665,7 +665,7 @@ buttons are plain `<a>`: a `<Link>` would be intercepted into the quick view. In
 a variant does not remount it.
 
 **Characteristics that only describe** (`INFO_ATTRIBUTES` in `lib/variants.ts`: «Тип средства»,
-«Тип белья», «Тип стирки», «Особенности», «Стирок», «Страна») live in the same `variant_options` jsonb.
+«Назначение», «Тип белья», «Тип стирки», «Особенности», «Стирок», «Страна») live in the same `variant_options` jsonb.
 They never make variant buttons and are not added to cart names; `ProductSpecs` lists them on the
 product page and in the quick view, together with any variant attribute the picker does not already
 show. Their values come from `INFO_CHOICES` where one is listed (several joined with a comma), so that
