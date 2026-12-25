@@ -65,7 +65,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ token: 
           </div>
         ) : pending.length === 0 ? (
           <div className="text-center py-12">
-            <p className="text-lg font-medium">Вы уже оценили всё из этого заказа</p>
+            <p className="text-lg font-medium">Вы уже оценили все из этого заказа</p>
             <p className="text-sm text-gray-500 mt-1">
               Спасибо! Изменить свои отзывы можно в профиле, во вкладке «Отзывы».
             </p>

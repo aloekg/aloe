@@ -62,7 +62,7 @@ export default function NewPasswordForm({ submitLabel, onSubmit, email, before }
         value={confirm}
         onChange={setConfirm}
         autoComplete="new-password"
-        placeholder="Ещё раз"
+        placeholder="Еще раз"
         error={fieldErrors.confirm}
       />
 

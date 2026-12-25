@@ -12,7 +12,7 @@ export const ANALYTICS_PERIODS = [
   { id: "30", label: "30 дней", days: 30 },
   { id: "90", label: "90 дней", days: 90 },
   { id: "365", label: "Год", days: 365 },
-  { id: "all", label: "Всё время", days: null },
+  { id: "all", label: "Все время", days: null },
 ] as const;
 
 export type PeriodId = (typeof ANALYTICS_PERIODS)[number]["id"];

@@ -665,6 +665,11 @@ buttons are plain `<a>`: a `<Link>` would be intercepted into the quick view. In
 `<Link replace>`, and the sheet's layout sits at `app/@modal/(.)product/` — above `[id]`, so picking
 a variant does not remount it.
 
+**No «ё».** The shop writes «е» everywhere — product data, attribute names and values, interface
+text. `parseVariantOptions` folds it and still reads the keys rows were saved with before the rule.
+On a phone a variant row longer than four buttons is one scrolling line with «Все (N)», which opens
+them all in a sheet (`components/VariantRow.tsx`).
+
 **Characteristics that only describe** (`INFO_ATTRIBUTES` in `lib/variants.ts`: «Тип средства»,
 «Тип товара», «Назначение», «Тип волос», «Тип кожи», «SPF», «Жёсткость», «Материал», «Слоёв», «Вес ребёнка», «Обхват талии», «Тип белья», «Тип стирки», «Особенности», «Стирок», «Страна»)
 live in the same `variant_options` jsonb. They never make variant buttons and are not added to cart

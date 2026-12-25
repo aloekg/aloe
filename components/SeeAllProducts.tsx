@@ -17,7 +17,7 @@ export default function SeeAllProducts({
       prefetch={false}
       className={cn("flex items-center gap-1 text-sm text-gray-500 hover:text-green-700 transition-colors", className)}
     >
-      {count > 0 ? <>+{count} ещё</> : <>Перейти в раздел</>}
+      {count > 0 ? <>+{count} еще</> : <>Перейти в раздел</>}
       <ChevronRightIcon className="w-4 h-4" />
     </Link>
   );

@@ -108,7 +108,7 @@ async function uploadEncoded(
   try {
     body = await encodeWebp(Buffer.from(await file.arrayBuffer()), variant);
   } catch {
-    return { ok: false, error: "Не удалось обработать изображение — возможно, файл повреждён" };
+    return { ok: false, error: "Не удалось обработать изображение — возможно, файл поврежден" };
   }
 
   const path = `${prefix}${Date.now()}-${Math.random().toString(36).slice(2)}.webp`;
@@ -663,7 +663,7 @@ async function validateCategoryDepth(
   const moving = categoryId != null ? height(categoryId) : 1;
 
   if (depth + moving > MAX_CATEGORY_DEPTH) {
-    return `Так категория и её подкатегории уйдут глубже ${MAX_CATEGORY_DEPTH} уровней — они пропадут из админки и с витрины`;
+    return `Так категория и ее подкатегории уйдут глубже ${MAX_CATEGORY_DEPTH} уровней — они пропадут из админки и с витрины`;
   }
   return null;
 }
@@ -878,7 +878,7 @@ export async function uploadProductImage(
   try {
     [full, thumb] = await Promise.all([encodeWebp(input, PRODUCT_FULL), encodeWebp(input, PRODUCT_THUMB)]);
   } catch {
-    return { ok: false, error: "Не удалось обработать изображение — возможно, файл повреждён" };
+    return { ok: false, error: "Не удалось обработать изображение — возможно, файл поврежден" };
   }
 
   const base = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -916,7 +916,7 @@ export async function setUserRole(
   makeAdmin: boolean,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const { role } = await assertAdmin();
-  if (role !== "superadmin") return { ok: false, error: "Права администратора выдаёт только супер-админ" };
+  if (role !== "superadmin") return { ok: false, error: "Права администратора выдает только супер-админ" };
 
   const db = adminDb();
 

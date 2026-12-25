@@ -126,7 +126,7 @@ export default function PriceFilter({
       <span className="text-sm text-gray-500">с</span>
       {inverted && (
         <p id={errorId} role="alert" className="basis-full text-xs text-red-600">
-          «От» больше, чем «до» — диапазон не применён
+          «От» больше, чем «до» — диапазон не применен
         </p>
       )}
     </div>

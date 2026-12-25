@@ -17,7 +17,7 @@ const dateFmt = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long"
 const STATUS_NOTE: Record<ReviewStatus, string> = {
   pending: "Мы проверим его и опубликуем — обычно в течение дня. Пока он на модерации, его можно изменить.",
   approved: "Опубликован на странице товара. Опубликованный отзыв изменить уже нельзя.",
-  rejected: "Не прошёл проверку. Отредактируйте его, и мы посмотрим ещё раз.",
+  rejected: "Не прошел проверку. Отредактируйте его, и мы посмотрим еще раз.",
 };
 
 function ReviewRow({ review }: { review: ReviewWithProduct }) {
@@ -79,7 +79,7 @@ function ReviewRow({ review }: { review: ReviewWithProduct }) {
               {review.products.name}
             </Link>
           ) : (
-            <span className="text-sm font-medium text-gray-500">Товар больше не продаётся</span>
+            <span className="text-sm font-medium text-gray-500">Товар больше не продается</span>
           )}
           <div className="flex flex-wrap items-center gap-2 mt-1">
             <span className={`text-xs px-2 py-0.5 rounded-full ${badge?.cls ?? ""}`}>{badge?.label}</span>
@@ -106,7 +106,7 @@ function ReviewRow({ review }: { review: ReviewWithProduct }) {
             className="mt-3 w-full text-base md:text-sm border border-gray-500 rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-green-700 focus:border-green-700"
           />
           {review.status === "rejected" && (
-            <p className="text-xs text-gray-500 mt-2">После изменения отзыв снова уйдёт на проверку.</p>
+            <p className="text-xs text-gray-500 mt-2">После изменения отзыв снова уйдет на проверку.</p>
           )}
           {error && (
             <p role="alert" className="text-sm text-red-600 mt-2">

@@ -1,4 +1,4 @@
-// Fills «Объём», «Вес» and «Количество» in products.variant_options from the product name.
+// Fills «Объем», «Вес» and «Количество» in products.variant_options from the product name.
 //
 //   node scripts/fill-variant-options.mjs --env=prod                 # dry run
 //   node scripts/fill-variant-options.mjs --env=prod --csv=out.csv   # dry run, saved for review
@@ -27,9 +27,9 @@ for (let from = 0; ; from += 1000) {
 }
 
 const NUMBER = String.raw`\d+(?:[.,]\d+)?`;
-const UNITS = { Объём: "мл|л", Вес: "кг|гр|г", Количество: "шт" };
+const UNITS = { Объем: "мл|л", Вес: "кг|гр|г", Количество: "шт" };
 // What a sane package holds, in мл, г and pieces: outside it the name has a typo or means something else.
-const LIMITS = { Объём: [2, 30_000], Вес: [2, 30_000], Количество: [1, 2000] };
+const LIMITS = { Объем: [2, 30_000], Вес: [2, 30_000], Количество: [1, 2000] };
 const SCALE = { мл: 1, л: 1000, г: 1, кг: 1000, шт: 1 };
 
 /** Why the name cannot be read for this attribute, or null. */
@@ -80,11 +80,11 @@ for (const c of renamed.slice(0, 10)) console.log(`  ${c.id} ${c.name} -> ${cart
 if (csv) {
   const cell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const rows = [
-    ...changes.map((c) => [c.id, c.name, c.added["Объём"], c.added["Вес"], c.added["Количество"], ""]),
+    ...changes.map((c) => [c.id, c.name, c.added["Объем"], c.added["Вес"], c.added["Количество"], ""]),
     ...skipped.map((s) => [s.id, s.name, "", "", "", `пропущено: ${s.reason} (${s.value})`]),
   ];
   const lines = rows.map((r) => r.map(cell).join(","));
-  writeFileSync(csv, `\ufeff${["id,Название,Объём,Вес,Количество,Примечание", ...lines].join("\n")}\n`);
+  writeFileSync(csv, `\ufeff${["id,Название,Объем,Вес,Количество,Примечание", ...lines].join("\n")}\n`);
 }
 
 if (!target.execute) {

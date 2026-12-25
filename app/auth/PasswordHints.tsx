@@ -16,7 +16,7 @@ export default function PasswordHints({ password }: { password: string }) {
         <div className={cn("h-full rounded-full transition-all duration-300", strength.barClass)} />
       </div>
       <p className="mt-1 text-xs text-gray-500" aria-live="polite">
-        Надёжность: {strength.label}
+        Надежность: {strength.label}
       </p>
       <ul className="mt-2 space-y-1">
         {rules.map((rule) => (

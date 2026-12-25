@@ -34,7 +34,7 @@ export async function quoteOrder({
   if (!DELIVERY_OPTIONS.some((o) => o.id === deliveryType)) return fail("Выберите способ доставки.");
 
   const lines = parseLines(items);
-  if (!lines) return fail("Корзина повреждена. Обновите страницу и попробуйте ещё раз.");
+  if (!lines) return fail("Корзина повреждена. Обновите страницу и попробуйте еще раз.");
 
   const { allowed } = await rateLimit("quote-order", { limit: 60, windowSeconds: 60 });
   if (!allowed) return fail("Слишком много запросов. Обновите страницу через минуту.");
@@ -46,7 +46,7 @@ export async function quoteOrder({
     };
   } catch (err) {
     console.error("[checkout] quote failed", err);
-    return fail("Не удалось рассчитать заказ. Попробуйте ещё раз.");
+    return fail("Не удалось рассчитать заказ. Попробуйте еще раз.");
   }
 }
 
@@ -87,7 +87,7 @@ export async function createOrder({
   }
 
   const lines = parseLines(items);
-  if (!lines) return fail("Корзина повреждена. Обновите страницу и попробуйте ещё раз.");
+  if (!lines) return fail("Корзина повреждена. Обновите страницу и попробуйте еще раз.");
 
   const supabase = await createClient();
   const {
@@ -106,7 +106,7 @@ export async function createOrder({
   // After the rejected lines on purpose: the minimum applies only to goods that can be delivered.
   const shortfall = minOrderShortfall(quote.itemsTotal);
   if (shortfall > 0) {
-    return fail(`Минимальная сумма заказа — ${MIN_ORDER_TOTAL} сом. Добавьте товаров ещё на ${shortfall} сом.`);
+    return fail(`Минимальная сумма заказа — ${MIN_ORDER_TOTAL} сом. Добавьте товаров еще на ${shortfall} сом.`);
   }
 
   if (quotedTotal != null && money(quotedTotal) !== quote.total) {
@@ -127,7 +127,7 @@ export async function createOrder({
     deliveryCost,
   });
 
-  if (error || !data) return fail("Не удалось оформить заказ. Попробуйте ещё раз.");
+  if (error || !data) return fail("Не удалось оформить заказ. Попробуйте еще раз.");
 
   // Only what was ordered: lines left unticked in the cart stay there for next time.
   if (user?.id) {
