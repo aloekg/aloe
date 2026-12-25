@@ -2,7 +2,32 @@
 // The order here is the order of the rows on the product page.
 export const VARIANT_ATTRIBUTES = ["Аромат", "Цвет", "Вид", "Объём", "Вес", "Количество", "Размер"] as const;
 export type VariantAttribute = (typeof VARIANT_ATTRIBUTES)[number];
-export type VariantOptions = Partial<Record<VariantAttribute, string>>;
+
+// Said about a product, never a button: two powders are not variants of each other for both washing by
+// machine. Listed under «Характеристики», in this order.
+export const INFO_ATTRIBUTES = ["Тип средства", "Тип белья", "Тип стирки", "Особенности", "Стирок", "Страна"] as const;
+export const ATTRIBUTES = [...INFO_ATTRIBUTES, ...VARIANT_ATTRIBUTES];
+export type Attribute = (typeof ATTRIBUTES)[number];
+export type VariantOptions = Partial<Record<Attribute, string>>;
+
+// The values filters will read, offered in the admin so one thing keeps one name. Several are joined
+// with a comma.
+export const INFO_CHOICES: Partial<Record<Attribute, readonly string[]>> = {
+  "Тип средства": [
+    "Порошок",
+    "Гель",
+    "Капсулы",
+    "Кондиционер",
+    "Ароматические гранулы",
+    "Пятновыводитель",
+    "Отбеливатель",
+    "Мыло",
+    "Салфетки",
+  ],
+  "Тип белья": ["Белое", "Цветное", "Чёрное и тёмное", "Детское", "Деликатное", "Шерсть и шёлк", "Спортивное"],
+  "Тип стирки": ["Автомат", "Ручная", "Автомат и ручная"],
+  Особенности: ["Концентрат", "Гипоаллергенный", "Без запаха", "Без фосфатов", "Без хлора", "Эко"],
+};
 
 // A row of buttons per attribute that differs: more would fill a phone screen before the price.
 export const MAX_VARIANT_ROWS = 3;
@@ -31,7 +56,7 @@ const UNIT_SPELLING: Record<string, string> = {
  * One spelling per size: «750мл», «750  МЛ» and «750 ml» are all «750 мл», so they cannot become
  * separate buttons. Anything that is not a plain number with a unit is only tidied of extra spaces.
  */
-export function formatValue(attribute: VariantAttribute, value: string): string {
+export function formatValue(attribute: Attribute, value: string): string {
   const text = value.trim().replace(/\s+/g, " ");
   const match = /^(\d+(?:[.,]\d+)?) ?([a-zа-я]+)\.?$/i.exec(text);
   const unit = match && UNIT_SPELLING[match[2].toLowerCase()];
@@ -51,13 +76,20 @@ export function missingUnit(options: VariantOptions): string | null {
 export function parseVariantOptions(raw: unknown): VariantOptions {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
   const out: VariantOptions = {};
-  for (const attribute of VARIANT_ATTRIBUTES) {
+  for (const attribute of ATTRIBUTES) {
     const value = (raw as Record<string, unknown>)[attribute];
     if (typeof value === "string" && value.trim()) out[attribute] = formatValue(attribute, value);
   }
   return out;
 }
 
+/** What to list about one product, leaving out what is already shown. */
+export function specsOf(raw: unknown, shown: readonly Attribute[] = []): [Attribute, string][] {
+  const options = parseVariantOptions(raw);
+  return ATTRIBUTES.flatMap((a) => (options[a] && !shown.includes(a) ? [[a, options[a]] as [Attribute, string]] : []));
+}
+
+/** The attributes that can make rows of buttons and that any member has. */
 export function attributesOf(members: { options: VariantOptions }[]): VariantAttribute[] {
   return VARIANT_ATTRIBUTES.filter((a) => members.some((m) => m.options[a] != null));
 }
@@ -146,7 +178,7 @@ export function compareValues(a: string, b: string): number {
 }
 
 /** A starting value read from the product name, for the attributes a name usually states. */
-export function guessValue(attribute: VariantAttribute, name: string): string {
+export function guessValue(attribute: Attribute, name: string): string {
   const units = { Объём: ["мл", "л"], Вес: ["г", "гр", "кг"], Количество: ["шт"] }[attribute as string];
   if (!units) return "";
   const all = [...name.matchAll(new RegExp(SIZE_PATTERN, "gi"))].filter((m) => units.includes(m[2].toLowerCase()));

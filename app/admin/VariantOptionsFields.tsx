@@ -4,21 +4,22 @@ import { useState } from "react";
 import { Plus, X } from "lucide-react";
 import Button from "@/components/Button";
 import {
+  ATTRIBUTES,
   formatValue,
   guessValue,
+  INFO_CHOICES,
   MAX_VARIANT_VALUE,
   parseVariantOptions,
-  VARIANT_ATTRIBUTES,
-  type VariantAttribute,
+  type Attribute,
 } from "@/lib/variants";
 import { adminInputCls as inp } from "./admin-ui";
 
-type Row = { attribute: VariantAttribute; value: string };
+type Row = { attribute: Attribute; value: string };
 
 type Props = {
   name: string;
   initial: unknown;
-  onChange: (options: Partial<Record<VariantAttribute, string>> | null) => void;
+  onChange: (options: Partial<Record<Attribute, string>> | null) => void;
 };
 
 /** The product's own characteristics: «+», a name from the fixed list, a typed value. */
@@ -26,11 +27,11 @@ export default function VariantOptionsFields({ name, initial, onChange }: Props)
   // Held as rows: an empty value is a normal state while typing, and parsed options drop it.
   const [rows, setRows] = useState<Row[]>(() =>
     Object.entries(parseVariantOptions(initial)).map(([attribute, value]) => ({
-      attribute: attribute as VariantAttribute,
+      attribute: attribute as Attribute,
       value,
     })),
   );
-  const free = VARIANT_ATTRIBUTES.filter((a) => !rows.some((r) => r.attribute === a));
+  const free = ATTRIBUTES.filter((a) => !rows.some((r) => r.attribute === a));
 
   function update(next: Row[]) {
     setRows(next);
@@ -46,7 +47,7 @@ export default function VariantOptionsFields({ name, initial, onChange }: Props)
           <select
             value={row.attribute}
             onChange={(e) => {
-              const attribute = e.target.value as VariantAttribute;
+              const attribute = e.target.value as Attribute;
               update(rows.map((r, j) => (j === i ? { attribute, value: r.value } : r)));
             }}
             aria-label="Характеристика"
@@ -66,8 +67,16 @@ export default function VariantOptionsFields({ name, initial, onChange }: Props)
             }
             onChange={(e) => update(rows.map((r, j) => (j === i ? { ...r, value: e.target.value } : r)))}
             aria-label={row.attribute}
+            list={INFO_CHOICES[row.attribute] && `choices-${i}`}
             className={inp}
           />
+          {INFO_CHOICES[row.attribute] && (
+            <datalist id={`choices-${i}`}>
+              {INFO_CHOICES[row.attribute]!.map((v) => (
+                <option key={v} value={v} />
+              ))}
+            </datalist>
+          )}
           <Button
             type="button"
             onClick={() => update(rows.filter((_, j) => j !== i))}

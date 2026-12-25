@@ -664,6 +664,13 @@ buttons are plain `<a>`: a `<Link>` would be intercepted into the quick view. In
 `<Link replace>`, and the sheet's layout sits at `app/@modal/(.)product/` — above `[id]`, so picking
 a variant does not remount it.
 
+**Characteristics that only describe** (`INFO_ATTRIBUTES` in `lib/variants.ts`: «Тип средства»,
+«Тип белья», «Тип стирки», «Особенности», «Стирок», «Страна») live in the same `variant_options` jsonb.
+They never make variant buttons and are not added to cart names; `ProductSpecs` lists them on the
+product page and in the quick view, together with any variant attribute the picker does not already
+show. Their values come from `INFO_CHOICES` where one is listed (several joined with a comma), so that
+filters can rely on them.
+
 **Paged grids are full rows.** `ProductGrid paged` (/search, /popular, /new, /sale, brand pages and
 their skeletons) has fixed column counts, 2 / 3 / 4 / 6 / 8, which all divide the page size of 24;
 auto-fill gave seven columns on a wide screen and a ragged last row on every page. Keep a new page
