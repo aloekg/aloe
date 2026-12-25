@@ -1,6 +1,15 @@
 // A fixed list, not free text: «Объем», «Объём» and «Литраж» would become three rows on one product.
 // The order here is the order of the rows on the product page.
-export const VARIANT_ATTRIBUTES = ["Аромат", "Цвет", "Вид", "Размер", "Объём", "Вес", "Количество"] as const;
+export const VARIANT_ATTRIBUTES = [
+  "Аромат",
+  "Цвет",
+  "Вид",
+  "Впитываемость",
+  "Размер",
+  "Объём",
+  "Вес",
+  "Количество",
+] as const;
 export type VariantAttribute = (typeof VARIANT_ATTRIBUTES)[number];
 
 // Said about a product, never a button: two powders are not variants of each other for both washing by
@@ -10,6 +19,7 @@ export const INFO_ATTRIBUTES = [
   "Тип товара",
   "Назначение",
   "Материал",
+  "Слоёв",
   "Вес ребёнка",
   "Обхват талии",
   "Тип белья",
@@ -51,6 +61,9 @@ export const INFO_CHOICES: Partial<Record<Attribute, readonly string[]>> = {
     "Автоматический освежитель",
     "Сменный баллон",
     "Мелок",
+    "Жидкое мыло",
+    "Мыло-пенка",
+    "Молочко",
   ],
   "Тип товара": [
     "Губка",
@@ -79,6 +92,17 @@ export const INFO_CHOICES: Partial<Record<Attribute, readonly string[]>> = {
     "Подгузники",
     "Подгузники-трусики",
     "Пелёнки",
+    "Носовые платки",
+    "Влажные салфетки",
+    "Ватные палочки",
+    "Ватные диски",
+    "Мочалка",
+    "Прокладки",
+    "Ежедневные прокладки",
+    "Тампоны",
+    "Урологические прокладки",
+    "Вкладыши для груди",
+    "Трусики для рожениц",
   ],
   Назначение: [
     "Посуда",
@@ -104,6 +128,7 @@ export const INFO_CHOICES: Partial<Record<Attribute, readonly string[]>> = {
     "Электроника",
     "Автомобиль",
     "Сад",
+    "Интимная гигиена",
     "Универсальное",
   ],
   Материал: [
@@ -142,6 +167,8 @@ export const INFO_CHOICES: Partial<Record<Attribute, readonly string[]>> = {
     "Без фосфатов",
     "Без хлора",
     "Эко",
+    "Для детей",
+    "Запасной блок",
   ],
 };
 
@@ -321,7 +348,7 @@ export type VariantRow = {
 };
 
 function followsFromSize(variants: Variant[], rows: VariantAttribute[]): boolean {
-  if (!rows.includes("Размер")) return false;
+  if (!rows.includes("Размер") && !rows.includes("Впитываемость")) return false;
   const above = rows.slice(0, rows.indexOf("Количество"));
   const counts = new Map<string, string>();
   return variants.every((v) => {
@@ -352,7 +379,7 @@ export function buildVariantRows(variants: Variant[], currentId: number): Varian
 
   return rows.flatMap((attribute, index) => {
     const selected = current.options[attribute];
-    // A diaper's size settles how many are in the pack: a row of counts would offer nothing of its own.
+    // A diaper's size or a pad's drops may settle how many are in the pack: a row of counts would offer nothing of its own.
     if (!selected || (attribute === "Количество" && followsFromSize(variants, rows))) return [];
     const narrowed = KIND.includes(attribute);
     const same = (v: Variant, a: VariantAttribute) => v.options[a] === current.options[a];
@@ -397,7 +424,8 @@ function words(text: string): string[] {
 function states(name: string[], value: string, raw: string): boolean {
   // A glove or diaper size is one character («M», «3», «4+»), which `words()` drops as noise. A digit
   // inside a range is not a size: «3-6 кг» does not say «3».
-  if (/^([sml]|\d\+?)$/i.test(value)) {
+  // «M/L» is the same case: two sizes of one letter each.
+  if (/^([sml]|\d\+?|x{0,3}[sml]\/x{0,3}[sml])$/i.test(value)) {
     const token = value.replace("+", "\\+");
     return new RegExp(`(?<![a-zа-яё0-9.,-])${token}(?![a-zа-яё0-9+-]|[.,]\\d)`, "i").test(raw);
   }
@@ -410,6 +438,9 @@ function states(name: string[], value: string, raw: string): boolean {
       if (word.length === 4 && /[аяыиоеуюь]$/.test(word)) {
         return name.some((w) => w.length <= 5 && w.startsWith(word.slice(0, 3)));
       }
+      // «чая» is «Чай».
+      if (word.length === 3 && word.endsWith("й"))
+        return name.some((w) => w.length === 3 && w.startsWith(word.slice(0, 2)));
       const stem = word.slice(0, Math.max(4, word.length - 2));
       return name.some((w) => w.startsWith(stem));
     })

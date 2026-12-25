@@ -304,4 +304,24 @@ describe("sizes", () => {
     );
     expect(cartName("Пеленки SENI SOFT 90х60", { Размер: "90х60 см" })).toBe("Пеленки SENI SOFT 90х60");
   });
+
+  it("does the same for counts settled by a pad's absorbency", () => {
+    const pad = (id: number, drops: string, count: string): Variant => ({
+      ...diaper(id, "", count),
+      options: { Впитываемость: drops, Количество: count },
+    });
+    expect(attributes([pad(1, "4 капли", "10 шт"), pad(2, "6 капель", "7 шт")])).toEqual(["Впитываемость"]);
+  });
+
+  it("does not repeat a slashed size the name already has", () => {
+    expect(cartName("Трусики гигиенические размер M/L 60-100см", { Размер: "M/L" })).toBe(
+      "Трусики гигиенические размер M/L 60-100см",
+    );
+  });
+
+  it("reads «чая» as the scent «Чай»", () => {
+    expect(cartName("Мыло с экстрактом зеленого чая", { Аромат: "Зелёный чай" })).toBe(
+      "Мыло с экстрактом зеленого чая",
+    );
+  });
 });
