@@ -653,13 +653,25 @@ product itself and are edited in the product drawer («Характеристи�
 requires them of a grouped one. `cartName()` appends to a cart or order line whatever the options say
 and the name does not. Price, photo, cart, orders, reviews and URL stay per product; `VariantPicker` on the
 product page and in the quick view only offers the siblings. Lists still show every variant as its
-own card. Attribute names come from a fixed list in `lib/variants.ts` (values are free text), at most
-two of them differing within a group. The admin selects products in `/admin/products` → «Объединить в варианты»
+own card. Attribute names come from a fixed list in `lib/variants.ts` (values are free text), at most three of
+them differing within a group, a row of buttons each, small to large for letter sizes, and no
+row of counts where the size or the absorbency («Впитываемость», for pads) already settles the count (a value the whole group shares is shown too, as
+one selected button). «Вид», «Цвет», «Аромат» come first and each
+narrows the rows under it (on «Белое» only its scents); sizes are all shown, dashed where the
+combination does not exist. Photos sit on one row only, the first of «Цвет», «Аромат», «Вид» that offers a choice. The admin selects products in `/admin/products` → «Объединить в варианты»
 (`VariantsDrawer`, `getVariantDraft` / `saveVariantGroup`). The siblings are cached per group
 (`getCachedProductVariants`, tags `products` and `variants-<group>`). On the full product page the
 buttons are plain `<a>`: a `<Link>` would be intercepted into the quick view. In the sheet they are
 `<Link replace>`, and the sheet's layout sits at `app/@modal/(.)product/` — above `[id]`, so picking
 a variant does not remount it.
+
+**Characteristics that only describe** (`INFO_ATTRIBUTES` in `lib/variants.ts`: «Тип средства»,
+«Тип товара», «Назначение», «Тип волос», «Тип кожи», «SPF», «Жёсткость», «Материал», «Слоёв», «Вес ребёнка», «Обхват талии», «Тип белья», «Тип стирки», «Особенности», «Стирок», «Страна»)
+live in the same `variant_options` jsonb. They never make variant buttons and are not added to cart
+names; `ProductSpecs` lists them on the
+product page and in the quick view, together with any variant attribute the picker does not already
+show. Their values come from `INFO_CHOICES` where one is listed (several joined with a comma), so that
+filters can rely on them.
 
 **Paged grids are full rows.** `ProductGrid paged` (/search, /popular, /new, /sale, brand pages and
 their skeletons) has fixed column counts, 2 / 3 / 4 / 6 / 8, which all divide the page size of 24;

@@ -42,4 +42,5 @@ export { default as Title } from "./Title";
 export { default as TitleWithCount } from "./TitleWithCount";
 export { default as Toaster } from "./Toaster";
 export { default as VariantPicker } from "./VariantPicker";
+export { default as ProductSpecs } from "./ProductSpecs";
 export { default as VirtualCategoryContent } from "./VirtualCategoryContent";

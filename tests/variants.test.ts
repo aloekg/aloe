@@ -5,6 +5,7 @@ import {
   compareValues,
   formatValue,
   guessValue,
+  specsOf,
   validateVariantGroup,
   type Variant,
 } from "@/lib/variants";
@@ -57,10 +58,10 @@ describe("validateVariantGroup", () => {
       ],
     ],
     [
-      "three differing attributes",
+      "four rows",
       [
-        { id: 1, options: { Аромат: "а", Цвет: "б", Объём: "1 л" } },
-        { id: 2, options: { Аромат: "в", Цвет: "г", Объём: "2 л" } },
+        { id: 1, options: { Вид: "а", Аромат: "а", Вес: "1 кг", Объём: "1 л" } },
+        { id: 2, options: { Вид: "б", Аромат: "б", Вес: "2 кг", Объём: "2 л" } },
       ],
     ],
   ])("rejects %s", (_, members) => {
@@ -84,6 +85,44 @@ describe("a value shared by the group", () => {
       1,
     );
     expect(scent.choices.every((c) => c.exact)).toBe(true);
+  });
+});
+
+describe("kind, scent and size", () => {
+  const members = [
+    { id: 1, options: { Вид: "Белое", Аромат: "Горная свежесть", Вес: "3 кг" } },
+    { id: 2, options: { Вид: "Белое", Аромат: "Горная свежесть", Вес: "9 кг" } },
+    { id: 3, options: { Вид: "Цветное", Вес: "3 кг" } },
+    { id: 4, options: { Вид: "Белое и цветное", Аромат: "Лимон", Вес: "3 кг" } },
+    { id: 5, options: { Вид: "Белое и цветное", Аромат: "Роза", Вес: "3 кг" } },
+  ];
+  const variants = members.map((m) => variant(m.id, m.options));
+  const shown = (id: number) => buildVariantRows(variants, id).map((r) => [r.attribute, r.choices.map((c) => c.value)]);
+
+  it("offers only the scents of the chosen kind", () => {
+    expect(validateVariantGroup(members).ok).toBe(true);
+    expect(shown(1)).toEqual([
+      ["Вид", ["Белое", "Белое и цветное", "Цветное"]],
+      ["Аромат", ["Горная свежесть"]],
+      ["Вес", ["3 кг", "9 кг"]],
+    ]);
+    expect(shown(4)[1]).toEqual(["Аромат", ["Лимон", "Роза"]]);
+  });
+
+  it("drops the scent row where there is none, and never greys out the top row", () => {
+    expect(shown(3).map(([a]) => a)).toEqual(["Вид", "Вес"]);
+    const [kind] = buildVariantRows(variants, 2);
+    expect(kind.choices.every((c) => c.exact)).toBe(true);
+  });
+});
+
+describe("a value the group shares", () => {
+  it("is still a row, with its one button", () => {
+    const variants = [variant(1, { Аромат: "Лаванда", Вес: "810 г" }), variant(2, { Аромат: "Лаванда", Вес: "900 г" })];
+    expect(buildVariantRows(variants, 1).map((r) => [r.attribute, r.choices.map((c) => c.value)])).toEqual([
+      ["Аромат", ["Лаванда"]],
+      ["Вес", ["810 г", "900 г"]],
+    ]);
   });
 });
 
@@ -123,6 +162,9 @@ describe("cartName", () => {
     expect(cartName("Молочко 250 мл", { Объём: "50 мл" })).toBe("Молочко 250 мл (50 мл)");
     expect(cartName("Паста 780гр", { Вес: "780 г" })).toBe("Паста 780гр");
     expect(cartName("Гель для белья2,75 л", { Объём: "2,75 л" })).toBe("Гель для белья2,75 л");
+    expect(cartName("Порошок с ароматом розы", { Вид: "Роза" })).toBe("Порошок с ароматом розы");
+    expect(cartName("Гель с розмарином", { Вид: "Роза" })).toBe("Гель с розмарином (Роза)");
+    expect(cartName("Порошок 3000г", { Вес: "3 кг" })).toBe("Порошок 3000г");
     expect(cartName("Мыло", null)).toBe("Мыло");
   });
 });
@@ -164,9 +206,122 @@ describe("buildVariantRows", () => {
     expect(volume.choices[1].variant.id).toBe(2);
   });
 
-  it("shows no row for an attribute with a single value, and nothing for a lone product", () => {
+  it("keeps the row of a value the pair shares, and shows nothing for a lone product", () => {
     const sameVolume = [variants[0], variants[2]];
-    expect(buildVariantRows(sameVolume, 1).map((r) => r.attribute)).toEqual(["Аромат"]);
+    expect(buildVariantRows(sameVolume, 1).map((r) => [r.attribute, r.choices.length])).toEqual([
+      ["Аромат", 2],
+      ["Объём", 1],
+    ]);
     expect(buildVariantRows([variants[0]], 1)).toEqual([]);
+  });
+});
+
+describe("characteristics that only describe", () => {
+  const options = { "Тип стирки": "Автомат", "Тип белья": "Белое", Вес: "3 кг" };
+
+  it("are listed, without what the buttons already say", () => {
+    expect(specsOf(options, ["Вес"])).toEqual([
+      ["Тип белья", "Белое"],
+      ["Тип стирки", "Автомат"],
+    ]);
+  });
+
+  it("make no buttons and are not added to the name in the cart", () => {
+    const variants = [variant(1, options), variant(2, { ...options, "Тип стирки": "Ручная", Вес: "9 кг" })];
+    expect(buildVariantRows(variants, 1).map((r) => r.attribute)).toEqual(["Вес"]);
+    expect(cartName("Порошок 3 кг", options)).toBe("Порошок 3 кг");
+  });
+});
+
+describe("photos on the buttons", () => {
+  const variant = (id: number, options: Record<string, string>) => ({
+    id,
+    price: 1,
+    image_url: "",
+    thumbnail_url: null,
+    options,
+  });
+  const pictured = (rows: ReturnType<typeof buildVariantRows>) =>
+    rows.filter((r) => r.pictured).map((r) => r.attribute);
+
+  it("go to the scent when the kind differs too", () => {
+    const rows = buildVariantRows(
+      [variant(1, { Вид: "Белое", Аромат: "Роза" }), variant(2, { Вид: "Цветное", Аромат: "Лимон" })],
+      1,
+    );
+    expect(pictured(rows)).toEqual(["Аромат"]);
+  });
+
+  it("go to the kind when the scent is the same everywhere", () => {
+    const rows = buildVariantRows(
+      [variant(1, { Вид: "Белое", Аромат: "Роза" }), variant(2, { Вид: "Цветное", Аромат: "Роза" })],
+      1,
+    );
+    expect(pictured(rows)).toEqual(["Вид"]);
+  });
+
+  it("are left out when only the size differs", () => {
+    const rows = buildVariantRows(
+      [variant(1, { Аромат: "Роза", Объём: "1 л" }), variant(2, { Аромат: "Роза", Объём: "2 л" })],
+      1,
+    );
+    expect(pictured(rows)).toEqual([]);
+  });
+});
+
+describe("cartName and a one-letter size", () => {
+  it("does not repeat a size the name already has", () => {
+    expect(cartName("Перчатки, размер L, 50 пар", { Размер: "L" })).toBe("Перчатки, размер L, 50 пар");
+    expect(cartName("Перчатки Wally Plastic", { Размер: "M" })).toBe("Перчатки Wally Plastic (M)");
+  });
+});
+
+describe("sizes", () => {
+  const diaper = (id: number, size: string, count: string): Variant => ({
+    id,
+    price: 100,
+    image_url: "a.webp",
+    thumbnail_url: null,
+    options: { Размер: size, Количество: count },
+  });
+  const attributes = (variants: Variant[]) => buildVariantRows(variants, 1).map((r) => r.attribute);
+
+  it("orders letter sizes from small to large", () => {
+    expect(["XL", "M", "NB", "XXL", "L", "S"].sort(compareValues)).toEqual(["NB", "S", "M", "L", "XL", "XXL"]);
+  });
+
+  it("hides the counts that the size settles, and keeps the ones it does not", () => {
+    expect(attributes([diaper(1, "M", "62 шт"), diaper(2, "L", "54 шт")])).toEqual(["Размер"]);
+    expect(attributes([diaper(1, "M", "62 шт"), diaper(2, "M", "21 шт")])).toEqual(["Размер", "Количество"]);
+  });
+
+  it("does not repeat a diaper size the name already has", () => {
+    expect(cartName("Huggies Ultra Comfort 4+ , для мальчиков", { Размер: "4+" })).toBe(
+      "Huggies Ultra Comfort 4+ , для мальчиков",
+    );
+    expect(cartName("Huggies Elite Soft Подгузники 12-17 кг", { Размер: "5" })).toBe(
+      "Huggies Elite Soft Подгузники 12-17 кг (5)",
+    );
+    expect(cartName("Пеленки SENI SOFT 90х60", { Размер: "90х60 см" })).toBe("Пеленки SENI SOFT 90х60");
+  });
+
+  it("does the same for counts settled by a pad's absorbency", () => {
+    const pad = (id: number, drops: string, count: string): Variant => ({
+      ...diaper(id, "", count),
+      options: { Впитываемость: drops, Количество: count },
+    });
+    expect(attributes([pad(1, "4 капли", "10 шт"), pad(2, "6 капель", "7 шт")])).toEqual(["Впитываемость"]);
+  });
+
+  it("does not repeat a slashed size the name already has", () => {
+    expect(cartName("Трусики гигиенические размер M/L 60-100см", { Размер: "M/L" })).toBe(
+      "Трусики гигиенические размер M/L 60-100см",
+    );
+  });
+
+  it("reads «чая» as the scent «Чай»", () => {
+    expect(cartName("Мыло с экстрактом зеленого чая", { Аромат: "Зелёный чай" })).toBe(
+      "Мыло с экстрактом зеленого чая",
+    );
   });
 });

@@ -26,6 +26,7 @@ import { createClient } from "@/lib/supabase-server";
 import { CONTACT_LIMITS, normalizeText } from "@/lib/text";
 import {
   attributesOf,
+  INFO_ATTRIBUTES,
   MAX_VARIANT_VALUE,
   MAX_VARIANTS,
   missingUnit,
@@ -590,7 +591,11 @@ export async function saveVariantGroup(
   }
   for (const member of grouped) {
     if (failure) break;
-    const variant_options = Object.fromEntries(attributes.map((a) => [a, member.options[a]!]));
+    // The drawer edits what makes the buttons; the rest of a product's characteristics stays.
+    const variant_options = Object.fromEntries([
+      ...INFO_ATTRIBUTES.flatMap((a) => (member.options[a] ? [[a, member.options[a]]] : [])),
+      ...attributes.map((a) => [a, member.options[a]!]),
+    ]);
     const { error } = await db.from("products").update({ variant_group: groupId, variant_options }).eq("id", member.id);
     failure = error?.message ?? null;
   }

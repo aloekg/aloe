@@ -1,16 +1,256 @@
 // A fixed list, not free text: «Объем», «Объём» and «Литраж» would become three rows on one product.
 // The order here is the order of the rows on the product page.
-export const VARIANT_ATTRIBUTES = ["Аромат", "Цвет", "Вид", "Объём", "Вес", "Количество", "Размер"] as const;
+export const VARIANT_ATTRIBUTES = [
+  "Аромат",
+  "Цвет",
+  "Вид",
+  "Впитываемость",
+  "Размер",
+  "Объём",
+  "Вес",
+  "Количество",
+] as const;
 export type VariantAttribute = (typeof VARIANT_ATTRIBUTES)[number];
-export type VariantOptions = Partial<Record<VariantAttribute, string>>;
 
-// Two rows of buttons at most: more would fill a phone screen before the price.
-export const MAX_VARIANT_ATTRIBUTES = 2;
+// Said about a product, never a button: two powders are not variants of each other for both washing by
+// machine. Listed under «Характеристики», in this order.
+export const INFO_ATTRIBUTES = [
+  "Тип средства",
+  "Тип товара",
+  "Назначение",
+  "Тип волос",
+  "Тип кожи",
+  "SPF",
+  "Жёсткость",
+  "Материал",
+  "Слоёв",
+  "Вес ребёнка",
+  "Обхват талии",
+  "Тип белья",
+  "Тип стирки",
+  "Особенности",
+  "Стирок",
+  "Страна",
+] as const;
+export const ATTRIBUTES = [...INFO_ATTRIBUTES, ...VARIANT_ATTRIBUTES];
+export type Attribute = (typeof ATTRIBUTES)[number];
+export type VariantOptions = Partial<Record<Attribute, string>>;
+
+// The values filters will read, offered in the admin so one thing keeps one name. Several are joined
+// with a comma.
+export const INFO_CHOICES: Partial<Record<Attribute, readonly string[]>> = {
+  "Тип средства": [
+    "Порошок",
+    "Гель",
+    "Капсулы",
+    "Таблетки",
+    "Жидкость",
+    "Спрей",
+    "Пена",
+    "Крем",
+    "Паста",
+    "Гранулы",
+    "Соль",
+    "Ополаскиватель",
+    "Кондиционер",
+    "Ароматические гранулы",
+    "Пятновыводитель",
+    "Отбеливатель",
+    "Мыло",
+    "Салфетки",
+    "Подвеска",
+    "Брусок",
+    "Аэрозоль",
+    "Диффузор",
+    "Автоматический освежитель",
+    "Сменный баллон",
+    "Мелок",
+    "Жидкое мыло",
+    "Мыло-пенка",
+    "Молочко",
+    "Шампунь",
+    "Сухой шампунь",
+    "Бальзам",
+    "Маска",
+    "Краска",
+    "Оксидант",
+    "Пудра",
+    "Лак",
+    "Мусс",
+    "Масло",
+    "Скраб",
+    "Лосьон",
+    "Тоник",
+    "Мицеллярная вода",
+    "Патчи",
+    "Тканевая маска",
+    "Солнцезащитное средство",
+    "Гигиеническая помада",
+    "Дезодорант",
+    "Антиперспирант",
+    "Ролик",
+    "Стик",
+    "Присыпка",
+    "Бомбочка для ванны",
+    "Зубная паста",
+    "Гель для зубов",
+  ],
+  "Тип товара": [
+    "Губка",
+    "Щётка",
+    "Ёршик",
+    "Салфетка",
+    "Тряпка",
+    "Насадка для швабры",
+    "Совок и щётка",
+    "Перчатки",
+    "Мусорный пакет",
+    "Пакет",
+    "Сумка",
+    "Пищевая плёнка",
+    "Фольга",
+    "Пергамент",
+    "Батарейки",
+    "Свечи",
+    "Крючки",
+    "Посуда и кухонные принадлежности",
+    "Декор и свет",
+    "Одноразовая посуда",
+    "Туалетная бумага",
+    "Бумажные полотенца",
+    "Бумажные салфетки",
+    "Подгузники",
+    "Подгузники-трусики",
+    "Пелёнки",
+    "Носовые платки",
+    "Влажные салфетки",
+    "Ватные палочки",
+    "Ватные диски",
+    "Мочалка",
+    "Прокладки",
+    "Ежедневные прокладки",
+    "Тампоны",
+    "Урологические прокладки",
+    "Вкладыши для груди",
+    "Трусики для рожениц",
+    "Зубная щётка",
+    "Зубная нить",
+    "Бритва",
+    "Сменные кассеты",
+  ],
+  Назначение: [
+    "Посуда",
+    "Посудомоечная машина",
+    "Кухня и плита",
+    "Ванная и сантехника",
+    "Унитаз",
+    "Стёкла и зеркала",
+    "Пол",
+    "Ковры и мебель",
+    "Люстры и хрусталь",
+    "Холодильник",
+    "Трубы",
+    "Септики",
+    "Стиральная машина",
+    "Накипь",
+    "Запахи",
+    "Следы клея",
+    "Кожа",
+    "Воздух",
+    "Насекомые",
+    "Руки",
+    "Электроника",
+    "Автомобиль",
+    "Сад",
+    "Интимная гигиена",
+    "Лицо",
+    "Тело",
+    "Ноги",
+    "Губы",
+    "Глаза",
+    "Умывание",
+    "Снятие макияжа",
+    "Душ",
+    "Ванна",
+    "Бритьё",
+    "После бритья",
+    "Депиляция",
+    "Защита от солнца",
+    "Укладка",
+    "Термозащита",
+    "Объём",
+    "Восстановление",
+    "Увлажнение",
+    "Против перхоти",
+    "Против выпадения",
+    "Полость рта",
+    "Дёсны",
+    "Чувствительные зубы",
+    "Отбеливание",
+    "Защита от кариеса",
+    "Свежее дыхание",
+    "Универсальное",
+  ],
+  "Тип волос": ["Нормальные", "Жирные", "Сухие", "Окрашенные", "Повреждённые", "Тонкие", "Все типы"],
+  "Тип кожи": ["Нормальная", "Сухая", "Жирная", "Комбинированная", "Чувствительная", "Все типы"],
+  Жёсткость: ["Ультрамягкая", "Мягкая", "Средняя", "Жёсткая"],
+  Материал: [
+    "Микрофибра",
+    "Поролон",
+    "Металл",
+    "Меламин",
+    "Латекс",
+    "Винил",
+    "Винил и нитрил",
+    "Нетканое полотно",
+    "Алюминий",
+    "Пластик",
+    "Стекло",
+    "Дерево",
+    "Парафин",
+    "Бамбук",
+  ],
+  "Тип белья": [
+    "Белое",
+    "Цветное",
+    "Чёрное и тёмное",
+    "Детское",
+    "Деликатное",
+    "Шерсть и шёлк",
+    "Спортивное",
+    "Универсальное",
+  ],
+  "Тип стирки": ["Автомат", "Ручная", "Автомат и ручная"],
+  Особенности: [
+    "Концентрат",
+    "Ночные",
+    "Антибактериальный",
+    "Гипоаллергенный",
+    "Без запаха",
+    "Без фосфатов",
+    "Без хлора",
+    "Эко",
+    "Для детей",
+    "Запасной блок",
+    "Для мужчин",
+    "2 в 1",
+    "3 в 1",
+    "Без аммиака",
+    "Без фтора",
+    "С фтором",
+    "Без алкоголя",
+    "Одноразовый",
+  ],
+};
+
+// A row of buttons per attribute that differs: more would fill a phone screen before the price.
+export const MAX_VARIANT_ROWS = 3;
 export const MAX_VARIANT_VALUE = 60;
 export const MAX_VARIANTS = 50;
 
-// Told apart by the photo, so their buttons carry it.
-const PICTURED: readonly VariantAttribute[] = ["Аромат", "Цвет", "Вид"];
+// What the photo shows, in the order of their rows: each narrows the ones under it, so on «Белое» only
+// its scents are offered. Sizes come after and are all shown.
+const KIND: readonly VariantAttribute[] = ["Вид", "Цвет", "Аромат"];
 
 // What an admin may type → how it is stored.
 const UNIT_SPELLING: Record<string, string> = {
@@ -30,7 +270,7 @@ const UNIT_SPELLING: Record<string, string> = {
  * One spelling per size: «750мл», «750  МЛ» and «750 ml» are all «750 мл», so they cannot become
  * separate buttons. Anything that is not a plain number with a unit is only tidied of extra spaces.
  */
-export function formatValue(attribute: VariantAttribute, value: string): string {
+export function formatValue(attribute: Attribute, value: string): string {
   const text = value.trim().replace(/\s+/g, " ");
   const match = /^(\d+(?:[.,]\d+)?) ?([a-zа-я]+)\.?$/i.exec(text);
   const unit = match && UNIT_SPELLING[match[2].toLowerCase()];
@@ -50,19 +290,34 @@ export function missingUnit(options: VariantOptions): string | null {
 export function parseVariantOptions(raw: unknown): VariantOptions {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
   const out: VariantOptions = {};
-  for (const attribute of VARIANT_ATTRIBUTES) {
+  for (const attribute of ATTRIBUTES) {
     const value = (raw as Record<string, unknown>)[attribute];
     if (typeof value === "string" && value.trim()) out[attribute] = formatValue(attribute, value);
   }
   return out;
 }
 
+/** What to list about one product, leaving out what is already shown. */
+export function specsOf(raw: unknown, shown: readonly Attribute[] = []): [Attribute, string][] {
+  const options = parseVariantOptions(raw);
+  return ATTRIBUTES.flatMap((a) => (options[a] && !shown.includes(a) ? [[a, options[a]] as [Attribute, string]] : []));
+}
+
+/** The attributes that can make rows of buttons and that any member has. */
 export function attributesOf(members: { options: VariantOptions }[]): VariantAttribute[] {
   return VARIANT_ATTRIBUTES.filter((a) => members.some((m) => m.options[a] != null));
 }
 
-function differingAttributes(members: { options: VariantOptions }[]): VariantAttribute[] {
-  return attributesOf(members).filter((a) => new Set(members.flatMap((m) => m.options[a] ?? [])).size > 1);
+// Top row first: what the photo shows, then the sizes.
+const inRowOrder = (attributes: VariantAttribute[]) => [
+  ...KIND.filter((a) => attributes.includes(a)),
+  ...attributes.filter((a) => !KIND.includes(a)),
+];
+
+/** The attributes that tell the members apart, top row first. */
+function rowsOf(members: { options: VariantOptions }[]): VariantAttribute[] {
+  const differing = attributesOf(members).filter((a) => new Set(members.flatMap((m) => m.options[a] ?? [])).size > 1);
+  return inRowOrder(differing);
 }
 
 export type VariantMemberInput = { id: number; options: VariantOptions };
@@ -98,18 +353,23 @@ export function validateVariantGroup(
     }
   }
 
-  // Only an attribute that differs makes a row of buttons, so only those are required and limited. One
-  // that is the same everywhere (a single volume) may be filled in on one product at a time.
-  const differing = differingAttributes(parsed);
-  if (differing.length === 0) return { ok: false, error: "Впишите, чем товары различаются" };
-  if (differing.length > MAX_VARIANT_ATTRIBUTES) {
-    return { ok: false, error: `Различаться может не больше ${MAX_VARIANT_ATTRIBUTES} характеристик` };
+  // Only what differs makes a row of buttons, so only that is required and limited. A value that is the
+  // same everywhere (a single volume) may be filled in on one product at a time.
+  const rows = rowsOf(parsed);
+  if (rows.length === 0) return { ok: false, error: "Впишите, чем товары различаются" };
+  if (rows.length > MAX_VARIANT_ROWS) {
+    return { ok: false, error: `Различаться может не больше ${MAX_VARIANT_ROWS} характеристик` };
   }
+  const kinds = rows.filter((a) => KIND.includes(a));
   const combos = new Set<string>();
   for (const member of parsed) {
-    const empty = differing.find((a) => !member.options[a]);
+    const empty = rows.find((a) => !KIND.includes(a) && !member.options[a]);
     if (empty) return { ok: false, error: `Заполните «${empty}» у каждого товара` };
-    const combo = differing.map((a) => member.options[a]).join(" · ");
+    // One of them is enough: a powder for colours may name no scent at all.
+    if (kinds.length && !kinds.some((a) => member.options[a])) {
+      return { ok: false, error: `Заполните «${kinds[0]}» у каждого товара` };
+    }
+    const combo = rows.flatMap((a) => member.options[a] ?? []).join(" · ");
     if (combos.has(combo)) return { ok: false, error: `Два товара с одинаковым набором: ${combo}` };
     combos.add(combo);
   }
@@ -124,15 +384,18 @@ function amount(value: string): number | null {
   return match ? Number(match[1].replace(",", ".")) * UNITS[match[2].toLowerCase()] : null;
 }
 
-/** 250 мл before 1 л; anything without a unit sorts as text, with numbers compared as numbers. */
+/** S before L, 250 мл before 1 л; anything without a unit sorts as text, with numbers compared as numbers. */
 export function compareValues(a: string, b: string): number {
+  const i = SIZE_ORDER.indexOf(a.toUpperCase());
+  const j = SIZE_ORDER.indexOf(b.toUpperCase());
+  if (i >= 0 && j >= 0) return i - j;
   const x = amount(a);
   const y = amount(b);
   return x != null && y != null ? x - y : a.localeCompare(b, "ru", { numeric: true });
 }
 
 /** A starting value read from the product name, for the attributes a name usually states. */
-export function guessValue(attribute: VariantAttribute, name: string): string {
+export function guessValue(attribute: Attribute, name: string): string {
   const units = { Объём: ["мл", "л"], Вес: ["г", "гр", "кг"], Количество: ["шт"] }[attribute as string];
   if (!units) return "";
   const all = [...name.matchAll(new RegExp(SIZE_PATTERN, "gi"))].filter((m) => units.includes(m[2].toLowerCase()));
@@ -155,30 +418,56 @@ export type VariantRow = {
   choices: { value: string; variant: Variant; selected: boolean; exact: boolean }[];
 };
 
+function followsFromSize(variants: Variant[], rows: VariantAttribute[]): boolean {
+  if (!rows.includes("Размер") && !rows.includes("Впитываемость")) return false;
+  const above = rows.slice(0, rows.indexOf("Количество"));
+  const counts = new Map<string, string>();
+  return variants.every((v) => {
+    const key = above.map((a) => v.options[a]).join("|");
+    const count = v.options["Количество"] ?? "";
+    if (!counts.has(key)) counts.set(key, count);
+    return counts.get(key) === count;
+  });
+}
+
+// Clothing and diaper sizes go from small to large, which the alphabet does not.
+const SIZE_ORDER = ["NB", "XS", "S", "M", "L", "XL", "XXL", "XXXL"];
+
 /**
- * One row of buttons per attribute. A button leads to the variant that changes only that attribute;
- * where there is none (`exact: false`), to the one sharing the most of the rest.
+ * One row of buttons per attribute. A button keeps the rows above it and as much of those below as it
+ * can. A scent the rows above rule out is left out; a size is shown anyway, marked `exact: false`.
  */
 export function buildVariantRows(variants: Variant[], currentId: number): VariantRow[] {
   const current = variants.find((v) => v.id === currentId);
   if (!current || variants.length < 2) return [];
-  const attributes = differingAttributes(variants);
+  // A value the whole group shares is still shown, as its one button: it says what the product is.
+  const rows = inRowOrder(attributesOf(variants));
+  // Photos in one row only — the same pack twice says nothing and costs a phone two lines. The first of
+  // these that offers a choice gets them.
+  const photoRow = (["Цвет", "Аромат", "Вид"] as const).find(
+    (a) => new Set(variants.flatMap((v) => v.options[a] ?? [])).size > 1,
+  );
 
-  return attributes.flatMap((attribute) => {
+  return rows.flatMap((attribute, index) => {
     const selected = current.options[attribute];
-    if (selected == null) return [];
-    const values = [...new Set(variants.flatMap((v) => v.options[attribute] ?? []))].sort(compareValues);
-    const others = attributes.filter((a) => a !== attribute);
-    const shared = (v: Variant) => others.filter((a) => v.options[a] === current.options[a]).length;
+    // A diaper's size or a pad's drops may settle how many are in the pack: a row of counts would offer nothing of its own.
+    if (!selected || (attribute === "Количество" && followsFromSize(variants, rows))) return [];
+    const narrowed = KIND.includes(attribute);
+    const same = (v: Variant, a: VariantAttribute) => v.options[a] === current.options[a];
+    const fits = (v: Variant) => rows.slice(0, index).every((a) => same(v, a));
+    // A row above outweighs any number of rows below.
+    const score = (v: Variant) => rows.reduce((sum, a, i) => sum + (same(v, a) ? 2 ** (rows.length - i) : 0), 0);
+    const pool = narrowed ? variants.filter(fits) : variants;
+    const values = [...new Set(pool.flatMap((v) => v.options[attribute] ?? []))].sort(compareValues);
 
     const choices = values.map((value) => {
       const variant =
         value === selected
           ? current
-          : variants.filter((v) => v.options[attribute] === value).sort((a, b) => shared(b) - shared(a))[0];
-      return { value, variant, selected: value === selected, exact: shared(variant) === others.length };
+          : variants.filter((v) => v.options[attribute] === value).sort((a, b) => score(b) - score(a))[0];
+      return { value, variant, selected: value === selected, exact: fits(variant) };
     });
-    return [{ attribute, pictured: PICTURED.includes(attribute), current: selected, choices }];
+    return [{ attribute, pictured: attribute === photoRow, current: selected, choices }];
   });
 }
 
@@ -194,6 +483,8 @@ function words(text: string): string[] {
       .replace(/(\d),(\d)/g, "$1.$2")
       .replace(/(\d)\s+(мл|кг|гр|л|г|шт)(?![а-я])/g, "$1$2")
       .replace(/(\d)гр(?![а-я])/g, "$1г")
+      // «90х60» and «90х60 см» are one size.
+      .replace(/(\d)\s*см(?![а-я])/g, "$1")
       .split(/[^a-zа-я0-9.]+/)
       .map((w) => w.replace(/^\.+|\.+$/g, ""))
       .filter((w) => w.length > 1)
@@ -201,12 +492,26 @@ function words(text: string): string[] {
 }
 
 /** Whether the name already states the value, allowing for a Russian ending («лимона» for «Лимон»). */
-function states(name: string[], value: string): boolean {
+function states(name: string[], value: string, raw: string): boolean {
+  // A glove or diaper size is one character («M», «3», «4+»), which `words()` drops as noise. A digit
+  // inside a range is not a size: «3-6 кг» does not say «3».
+  // «M/L» is the same case: two sizes of one letter each.
+  if (/^([sml]|\d\+?|x{0,3}[sml]\/x{0,3}[sml])$/i.test(value)) {
+    const token = value.replace("+", "\\+");
+    return new RegExp(`(?<![a-zа-яё0-9.,-])${token}(?![a-zа-яё0-9+-]|[.,]\\d)`, "i").test(raw);
+  }
   const wanted = words(value);
   return (
     wanted.length > 0 &&
     wanted.every((word) => {
       if (/\d/.test(word)) return name.includes(word);
+      // A four-letter word keeps only its last letter as the ending: «Роза» is «розы», not «розмарин».
+      if (word.length === 4 && /[аяыиоеуюь]$/.test(word)) {
+        return name.some((w) => w.length <= 5 && w.startsWith(word.slice(0, 3)));
+      }
+      // «чая» is «Чай».
+      if (word.length === 3 && word.endsWith("й"))
+        return name.some((w) => w.length === 3 && w.startsWith(word.slice(0, 2)));
       const stem = word.slice(0, Math.max(4, word.length - 2));
       return name.some((w) => w.startsWith(stem));
     })
@@ -220,6 +525,10 @@ function states(name: string[], value: string): boolean {
 export function cartName(name: string, rawOptions: unknown): string {
   const options = parseVariantOptions(rawOptions);
   const stated = words(name);
-  const missing = VARIANT_ATTRIBUTES.flatMap((a) => options[a] ?? []).filter((v) => !states(stated, v));
+  // The same amount in another unit is stated too: «3000г» says «3 кг».
+  const sizes = [...name.matchAll(new RegExp(SIZE_PATTERN, "gi"))].map((m) => amount(m[0]));
+  const missing = VARIANT_ATTRIBUTES.flatMap((a) => options[a] ?? []).filter(
+    (v) => !states(stated, v, name) && !(amount(v) != null && sizes.includes(amount(v))),
+  );
   return missing.length ? `${name} (${missing.join(", ")})` : name;
 }
