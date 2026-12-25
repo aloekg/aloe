@@ -5,7 +5,15 @@ export type VariantAttribute = (typeof VARIANT_ATTRIBUTES)[number];
 
 // Said about a product, never a button: two powders are not variants of each other for both washing by
 // machine. Listed under «Характеристики», in this order.
-export const INFO_ATTRIBUTES = ["Тип средства", "Тип белья", "Тип стирки", "Особенности", "Стирок", "Страна"] as const;
+export const INFO_ATTRIBUTES = [
+  "Тип средства",
+  "Назначение",
+  "Тип белья",
+  "Тип стирки",
+  "Особенности",
+  "Стирок",
+  "Страна",
+] as const;
 export const ATTRIBUTES = [...INFO_ATTRIBUTES, ...VARIANT_ATTRIBUTES];
 export type Attribute = (typeof ATTRIBUTES)[number];
 export type VariantOptions = Partial<Record<Attribute, string>>;
@@ -17,12 +25,43 @@ export const INFO_CHOICES: Partial<Record<Attribute, readonly string[]>> = {
     "Порошок",
     "Гель",
     "Капсулы",
+    "Таблетки",
+    "Жидкость",
+    "Спрей",
+    "Пена",
+    "Крем",
+    "Паста",
+    "Гранулы",
+    "Соль",
+    "Ополаскиватель",
     "Кондиционер",
     "Ароматические гранулы",
     "Пятновыводитель",
     "Отбеливатель",
     "Мыло",
     "Салфетки",
+    "Подвеска",
+    "Брусок",
+  ],
+  Назначение: [
+    "Посуда",
+    "Посудомоечная машина",
+    "Кухня и плита",
+    "Ванная и сантехника",
+    "Унитаз",
+    "Стёкла и зеркала",
+    "Пол",
+    "Ковры и мебель",
+    "Люстры и хрусталь",
+    "Холодильник",
+    "Трубы",
+    "Септики",
+    "Стиральная машина",
+    "Накипь",
+    "Запахи",
+    "Следы клея",
+    "Кожа",
+    "Универсальное",
   ],
   "Тип белья": [
     "Белое",
@@ -35,7 +74,7 @@ export const INFO_CHOICES: Partial<Record<Attribute, readonly string[]>> = {
     "Универсальное",
   ],
   "Тип стирки": ["Автомат", "Ручная", "Автомат и ручная"],
-  Особенности: ["Концентрат", "Гипоаллергенный", "Без запаха", "Без фосфатов", "Без хлора", "Эко"],
+  Особенности: ["Концентрат", "Антибактериальный", "Гипоаллергенный", "Без запаха", "Без фосфатов", "Без хлора", "Эко"],
 };
 
 // A row of buttons per attribute that differs: more would fill a phone screen before the price.
