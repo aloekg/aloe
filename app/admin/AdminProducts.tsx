@@ -20,6 +20,7 @@ import ProductFilterBar from "./ProductFilterBar";
 import ProductList from "./ProductList";
 import ProductSearchBar from "./ProductSearchBar";
 import { useAdminListNav, useDebouncedSearch } from "./useAdminListNav";
+import VariantsDrawer from "./VariantsDrawer";
 
 const empty: ProductInput = {
   name: "",
@@ -82,6 +83,7 @@ export default function AdminProducts({
   const [bulkEditing, setBulkEditing] = useState(false);
   const [bulkSaving, setBulkSaving] = useState(false);
   const [bulkError, setBulkError] = useState("");
+  const [variantIds, setVariantIds] = useState<number[] | null>(null);
 
   function navigate(updates: Parameters<typeof navigateRaw>[0]) {
     setSelectedIds(new Set());
@@ -222,13 +224,16 @@ export default function AdminProducts({
       />
 
       {selectedIds.size > 0 && (
-        <div className="flex items-center gap-3 mb-3 bg-green-50 border border-green-200 rounded-lg px-3 py-2">
+        <div className="flex flex-wrap items-center gap-3 mb-3 bg-green-50 border border-green-200 rounded-lg px-3 py-2">
           <p className="text-sm text-green-800">Выбрано: {selectedIds.size}</p>
           <Button
-            variant="primary"
-            onClick={openBulkEdit}
-            className="ml-auto px-3 py-1 text-xs font-medium rounded-full"
+            onClick={() => setVariantIds([...selectedIds])}
+            disabled={selectedIds.size < 2}
+            className="ml-auto px-3 py-1 text-xs font-medium rounded-full border border-green-700 text-green-800 disabled:opacity-40"
           >
+            Объединить в варианты
+          </Button>
+          <Button variant="primary" onClick={openBulkEdit} className="px-3 py-1 text-xs font-medium rounded-full">
             Редактировать
           </Button>
           <Button
@@ -277,6 +282,26 @@ export default function AdminProducts({
           onChange={set}
           onFileSelect={handleImageFile}
           onSave={save}
+          onVariants={
+            products.some((p) => p.id === editing.id && p.variant_group)
+              ? () => {
+                  setVariantIds([editing.id!]);
+                  close();
+                }
+              : undefined
+          }
+        />
+      )}
+
+      {variantIds && (
+        <VariantsDrawer
+          ids={variantIds}
+          onClose={() => setVariantIds(null)}
+          onSaved={() => {
+            setVariantIds(null);
+            setSelectedIds(new Set());
+            router.refresh();
+          }}
         />
       )}
 

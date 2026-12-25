@@ -26,6 +26,8 @@ export type Product = {
   published: boolean;
   rating_sum: number;
   rating_count: number;
+  variant_group?: string | null;
+  variant_options?: unknown;
 };
 
 export type CartItem = {

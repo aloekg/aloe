@@ -8,8 +8,9 @@ import {
   ProductDescription,
   ProductReviews,
   RatingSummary,
+  VariantPicker,
 } from "@/components";
-import { getCachedProduct, getCachedProductReviews } from "@/lib/cached-queries";
+import { getCachedProduct, getCachedProductReviews, getCachedProductVariants } from "@/lib/cached-queries";
 import { LABEL_MAP } from "@/lib/constants";
 import { REVIEWS_PREVIEW } from "@/lib/reviews";
 import type { ProductRow } from "@/types";
@@ -26,6 +27,8 @@ export default async function ProductModalPage({ params }: { params: Promise<{ i
   const product = withBrandName([rawProduct as unknown as ProductRow])[0];
   // Only a rated product has reviews to show: skipping the rest spares a Data Cache entry each.
   const reviews = product.rating_count > 0 ? await getCachedProductReviews(product.id) : [];
+
+  const variants = product.variant_group ? await getCachedProductVariants(product.variant_group) : [];
 
   const label = product.label ? LABEL_MAP[product.label as keyof typeof LABEL_MAP] : null;
   const discount =
@@ -73,6 +76,8 @@ export default async function ProductModalPage({ params }: { params: Promise<{ i
             targetId="quick-view-reviews"
             className="mb-4"
           />
+
+          <VariantPicker variants={variants} currentId={product.id} inSheet />
 
           <div className="hidden md:flex items-baseline gap-3 mb-6">
             <span className="text-2xl font-bold">

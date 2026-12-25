@@ -1,0 +1,105 @@
+import { describe, expect, it } from "vitest";
+import { buildVariantRows, compareValues, guessValue, validateVariantGroup, type Variant } from "@/lib/variants";
+
+const variant = (id: number, options: Variant["options"]): Variant => ({
+  id,
+  price: 100,
+  image_url: `${id}.webp`,
+  thumbnail_url: null,
+  options,
+});
+
+describe("validateVariantGroup", () => {
+  it("accepts a group and keeps the first spelling of a value", () => {
+    const result = validateVariantGroup([
+      { id: 1, options: { Аромат: "Ваниль", Объём: "250 мл" } },
+      { id: 2, options: { Аромат: " ваниль ", Объём: "750 мл" } },
+    ]);
+    expect(result.ok && result.members[1].options).toEqual({ Аромат: "Ваниль", Объём: "750 мл" });
+  });
+
+  it.each([
+    ["one product", [{ id: 1, options: { Аромат: "а" } }]],
+    [
+      "no attribute",
+      [
+        { id: 1, options: {} },
+        { id: 2, options: {} },
+      ],
+    ],
+    [
+      "a missing value",
+      [
+        { id: 1, options: { Аромат: "а" } },
+        { id: 2, options: {} },
+      ],
+    ],
+    [
+      "the same combination twice",
+      [
+        { id: 1, options: { Аромат: "а" } },
+        { id: 2, options: { Аромат: "А" } },
+      ],
+    ],
+    [
+      "the same product twice",
+      [
+        { id: 1, options: { Аромат: "а" } },
+        { id: 1, options: { Аромат: "б" } },
+      ],
+    ],
+    [
+      "three attributes",
+      [
+        { id: 1, options: { Аромат: "а", Цвет: "б", Объём: "1 л" } },
+        { id: 2, options: { Аромат: "в", Цвет: "г", Объём: "2 л" } },
+      ],
+    ],
+  ])("rejects %s", (_, members) => {
+    expect(validateVariantGroup(members).ok).toBe(false);
+  });
+});
+
+describe("compareValues", () => {
+  it("orders sizes by amount, not by text", () => {
+    expect(["1 л", "750 мл", "250 мл", "1,5 л"].sort(compareValues)).toEqual(["250 мл", "750 мл", "1 л", "1,5 л"]);
+  });
+});
+
+describe("guessValue", () => {
+  it("reads the size from the name", () => {
+    expect(guessValue("Объём", "Cottage Молочко для душа Банан, 250 мл")).toBe("250 мл");
+    expect(guessValue("Вес", "Порошок Миф 3кг")).toBe("3 кг");
+    expect(guessValue("Объём", "Мыло 125 гр")).toBe("");
+    expect(guessValue("Аромат", "Мыло 125 гр")).toBe("");
+  });
+});
+
+describe("buildVariantRows", () => {
+  const variants = [
+    variant(1, { Аромат: "Ваниль", Объём: "250 мл" }),
+    variant(2, { Аромат: "Ваниль", Объём: "750 мл" }),
+    variant(3, { Аромат: "Банан", Объём: "250 мл" }),
+  ];
+
+  it("keeps the other attribute when switching one", () => {
+    const [scent, volume] = buildVariantRows(variants, 1);
+    expect(scent.choices.map((c) => [c.value, c.variant.id, c.exact])).toEqual([
+      ["Банан", 3, true],
+      ["Ваниль", 1, true],
+    ]);
+    expect(volume.choices.map((c) => c.variant.id)).toEqual([1, 2]);
+  });
+
+  it("marks a combination that does not exist", () => {
+    const [, volume] = buildVariantRows(variants, 3);
+    expect(volume.choices[1]).toMatchObject({ value: "750 мл", exact: false });
+    expect(volume.choices[1].variant.id).toBe(2);
+  });
+
+  it("shows no row for an attribute with a single value, and nothing for a lone product", () => {
+    const sameVolume = [variants[0], variants[2]];
+    expect(buildVariantRows(sameVolume, 1).map((r) => r.attribute)).toEqual(["Аромат"]);
+    expect(buildVariantRows([variants[0]], 1)).toEqual([]);
+  });
+});

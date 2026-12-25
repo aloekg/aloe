@@ -1,7 +1,8 @@
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
-import { loadAllPages } from "@/lib/db";
+import { loadAllPages, strict } from "@/lib/db";
 import type { SortValue } from "@/lib/page-params";
 import { searchPhrase, searchTerms } from "@/lib/search-terms";
+import { parseVariantOptions, type Variant } from "@/lib/variants";
 import type { ProductListItem, ProductListRow } from "@/types";
 import { withBrandName } from "@/types";
 import type { Database } from "@/types/database";
@@ -107,6 +108,19 @@ export async function getHomePageCategoryProducts(
 export async function getProduct(supabase: SupabaseClient<Database>, id: number) {
   // maybeSingle, not single: single reports zero rows and duplicates with the same PGRST116 code.
   return supabase.from("products").select("*, brands(name, slug)").eq("id", id).eq("published", true).maybeSingle();
+}
+
+export async function getProductVariants(supabase: SupabaseClient<Database>, group: string): Promise<Variant[]> {
+  const rows = strict(
+    "product-variants",
+    await supabase
+      .from("products")
+      .select("id, price, image_url, thumbnail_url, variant_options")
+      .eq("variant_group", group)
+      .eq("published", true)
+      .order("id"),
+  );
+  return (rows ?? []).map(({ variant_options, ...v }) => ({ ...v, options: parseVariantOptions(variant_options) }));
 }
 
 export const RELATED_PRODUCTS_LIMIT = 4;
