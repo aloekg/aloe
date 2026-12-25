@@ -207,6 +207,10 @@ function states(name: string[], value: string): boolean {
     wanted.length > 0 &&
     wanted.every((word) => {
       if (/\d/.test(word)) return name.includes(word);
+      // A four-letter word keeps only its last letter as the ending: «Роза» is «розы», not «розмарин».
+      if (word.length === 4 && /[аяыиоеуюь]$/.test(word)) {
+        return name.some((w) => w.length <= 5 && w.startsWith(word.slice(0, 3)));
+      }
       const stem = word.slice(0, Math.max(4, word.length - 2));
       return name.some((w) => w.startsWith(stem));
     })
