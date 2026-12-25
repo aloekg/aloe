@@ -12,7 +12,7 @@ export default function Loading() {
         <Skeleton className="h-9 w-40 rounded-lg" />
       </div>
 
-      <ProductGridSkeleton count={12} />
+      <ProductGridSkeleton count={24} paged />
     </MainContainer>
   );
 }

@@ -69,6 +69,10 @@ export function parseDrafts(items: Draft[]): { ok: true; items: OrderItemInput[]
 const inputClass =
   "border border-gray-500 rounded-lg px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-green-700";
 
+// Every match, scrolled: variants of one product differ by volume or scent, and the one asked for is often
+// not in the first few. 1000 is PostgREST's own ceiling on a response.
+const SUGGESTIONS_LIMIT = 1000;
+
 type Props = { items: Draft[]; onChange: Dispatch<SetStateAction<Draft[]>> };
 
 export default function OrderLinesFields({ items, onChange }: Props) {
@@ -77,7 +81,7 @@ export default function OrderLinesFields({ items, onChange }: Props) {
   const [focusId, setFocusId] = useState<number | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
 
-  const { results: suggestions } = useProductAutocomplete(query);
+  const { results: suggestions } = useProductAutocomplete(query, SUGGESTIONS_LIMIT);
   const results = useMemo(() => suggestions.map((p) => toDraft({ ...p, quantity: 1 })), [suggestions]);
 
   const close = useCallback(() => setDismissedFor(query), [query]);
@@ -215,7 +219,10 @@ export default function OrderLinesFields({ items, onChange }: Props) {
             className="w-full border border-gray-500 rounded-lg pl-8 pr-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-700"
           />
           {open && results.length > 0 && (
-            <div className="absolute z-10 mt-1 w-full bg-white border border-gray-300 rounded-lg shadow-sm max-h-56 overflow-y-auto">
+            <div className="absolute z-10 mt-1 w-full bg-white border border-gray-300 rounded-lg shadow-sm max-h-72 overflow-y-auto overscroll-contain">
+              <p className="sticky top-0 bg-white border-b border-gray-200 px-3 py-1 text-xs text-gray-500">
+                Найдено: {results.length}
+              </p>
               {results.map((p) => (
                 <Button
                   key={p.id}
@@ -223,7 +230,7 @@ export default function OrderLinesFields({ items, onChange }: Props) {
                   onClick={() => addProduct(p)}
                   className="w-full flex justify-between items-center px-3 py-2 text-sm text-left hover:bg-gray-50"
                 >
-                  <span className="line-clamp-1">{p.name}</span>
+                  <span className="line-clamp-2">{p.name}</span>
                   <span className="text-gray-500 shrink-0 ml-2">
                     {p.price} <Currency />
                   </span>
