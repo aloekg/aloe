@@ -1,9 +1,9 @@
 import ProductCardSkeleton from "./ProductCardSkeleton";
 import ProductGrid from "./ProductGrid";
 
-export default function ProductGridSkeleton({ count = 12 }: { count?: number }) {
+export default function ProductGridSkeleton({ count = 12, paged }: { count?: number; paged?: boolean }) {
   return (
-    <ProductGrid>
+    <ProductGrid paged={paged}>
       {Array.from({ length: count }, (_, i) => (
         <ProductCardSkeleton key={i} />
       ))}

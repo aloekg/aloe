@@ -108,7 +108,7 @@ export default async function SearchResults({
         </div>
       ) : (
         <>
-          <ProductGrid>
+          <ProductGrid paged>
             {products.map((p, i) => (
               <ProductCard key={p.id} product={p} preload={i === 0} />
             ))}

@@ -56,7 +56,7 @@ export default function BrandProductsInfinite({ brandId, brandName, initialProdu
 
   return (
     <>
-      <ProductGrid>
+      <ProductGrid paged>
         {products.map((product, i) => (
           <ProductCard key={product.id} product={product} preload={i === 0} />
         ))}
