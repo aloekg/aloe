@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { DELIVERY_OPTIONS, getDeliveryCost, MIN_ORDER_TOTAL } from "@/lib/constants";
+import { cartName } from "@/lib/variants";
 import type { OrderItem } from "@/types";
 import type { Database } from "@/types/database";
 
@@ -91,13 +92,13 @@ export function publishedPriceLookup(admin: SupabaseClient<Database>): ProductLo
   return async (ids) => {
     const { data, error } = await admin
       .from("products")
-      .select("id, name, price, image_url, thumbnail_url")
+      .select("id, name, price, image_url, thumbnail_url, variant_options")
       .in("id", ids)
       .eq("published", true);
 
     // Thrown, not swallowed: an outage must not silently reprice the order.
     if (error) throw new Error(`[checkout] product lookup failed: ${error.message}`);
-    return data ?? [];
+    return (data ?? []).map(({ variant_options, ...p }) => ({ ...p, name: cartName(p.name, variant_options) }));
   };
 }
 

@@ -9,7 +9,7 @@ import type { Database } from "@/types/database";
 
 // Never "*": description/seo_text would bloat every grid payload and cache entry.
 const LIST_COLUMNS =
-  "id, name, price, old_price, image_url, thumbnail_url, category_id, label, brand_id, purchase_count, created_at, rating_sum, rating_count, brands(name)";
+  "id, name, price, old_price, image_url, thumbnail_url, category_id, label, brand_id, purchase_count, created_at, rating_sum, rating_count, variant_options, brands(name)";
 
 // Must stay "exact": the homepage hides a carousel when total is 0, and an estimate can be 0.
 const COUNT: { count: "exact" } = { count: "exact" };
@@ -286,7 +286,7 @@ export async function searchProductsAutocomplete(supabase: SupabaseClient<Databa
   const find = (fuzzy: boolean) =>
     supabase
       .rpc("search_products", { terms, fuzzy, phrase: searchPhrase(query) })
-      .select("id, name, price, image_url, thumbnail_url, category_id")
+      .select("id, name, price, image_url, thumbnail_url, category_id, variant_options")
       .limit(limit);
 
   let { data, error } = await find(false);

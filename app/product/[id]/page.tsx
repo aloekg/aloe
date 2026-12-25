@@ -28,6 +28,7 @@ import { LABEL_MAP, SITE_URL } from "@/lib/constants";
 import { averageRating, REVIEWS_PREVIEW } from "@/lib/reviews";
 import { MERCHANT_RETURN_POLICY, OFFER_SHIPPING_DETAILS } from "@/lib/seo";
 import { supabase } from "@/lib/supabase";
+import { cartName } from "@/lib/variants";
 import { RELATED_PRODUCTS_LIMIT } from "@/services/product.service";
 import type { ProductRow } from "@/types";
 import { withBrandName } from "@/types";
@@ -226,7 +227,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
             <AddToCart
               product={{
                 id: product.id,
-                name: product.name,
+                name: cartName(product.name, product.variant_options),
                 price: product.price,
                 image_url: cartImage,
               }}
@@ -252,7 +253,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
             <AddToCart
               product={{
                 id: product.id,
-                name: product.name,
+                name: cartName(product.name, product.variant_options),
                 price: product.price,
                 image_url: cartImage,
               }}

@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { LABEL_MAP } from "@/lib/constants";
 import { averageRating, reviewPlural } from "@/lib/reviews";
+import { cartName } from "@/lib/variants";
 import type { ProductListItem } from "@/types";
 import AddToCart from "./AddToCart";
 import Currency from "./Currency";
@@ -83,7 +84,7 @@ function ProductCard({ product: p, className = "", href, preload = false }: Prop
       <AddToCart
         product={{
           id: p.id,
-          name: p.name,
+          name: cartName(p.name, p.variant_options),
           price: p.price,
           image_url: cardImage,
         }}

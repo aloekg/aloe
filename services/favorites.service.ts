@@ -6,7 +6,7 @@ import type { Database } from "@/types/database";
 
 // Mirrors LIST_COLUMNS in product.service.ts.
 const FAVORITE_PRODUCT_COLUMNS =
-  "id, name, price, old_price, image_url, thumbnail_url, category_id, label, brand_id, brands(name)";
+  "id, name, price, old_price, image_url, thumbnail_url, category_id, label, brand_id, variant_options, brands(name)";
 
 // Throws rather than returning []: the store treats the result as the full set of favourites.
 export async function loadFavoriteIds(supabase: SupabaseClient<Database>, userId: string) {
