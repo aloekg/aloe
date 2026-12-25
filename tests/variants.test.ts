@@ -268,3 +268,10 @@ describe("photos on the buttons", () => {
     expect(pictured(rows)).toEqual([]);
   });
 });
+
+describe("cartName and a one-letter size", () => {
+  it("does not repeat a size the name already has", () => {
+    expect(cartName("Перчатки, размер L, 50 пар", { Размер: "L" })).toBe("Перчатки, размер L, 50 пар");
+    expect(cartName("Перчатки Wally Plastic", { Размер: "M" })).toBe("Перчатки Wally Plastic (M)");
+  });
+});
