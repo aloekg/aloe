@@ -15,11 +15,13 @@ import {
   ProductReviews,
   RatingSummary,
   Title,
+  VariantPicker,
 } from "@/components";
 import {
   getCachedCategoriesWithSlug,
   getCachedProduct,
   getCachedProductReviews,
+  getCachedProductVariants,
   getCachedRelatedProducts,
 } from "@/lib/cached-queries";
 import { LABEL_MAP, SITE_URL } from "@/lib/constants";
@@ -74,10 +76,11 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   const brandInfo = (rawProduct as unknown as { brands?: { name: string; slug: string } | null }).brands;
   const product = withBrandName([rawProduct as unknown as ProductRow])[0];
 
-  const [relatedPool, allCategories, reviews] = await Promise.all([
+  const [relatedPool, allCategories, reviews, variants] = await Promise.all([
     getCachedRelatedProducts(product.category_id),
     getCachedCategoriesWithSlug(),
     getCachedProductReviews(product.id),
+    product.variant_group ? getCachedProductVariants(product.variant_group) : [],
   ]);
 
   const average = averageRating(product.rating_sum, product.rating_count);
@@ -216,6 +219,8 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
             </span>
             {product.old_price && <OldPrice value={product.old_price} className="text-lg text-gray-500" />}
           </div>
+
+          <VariantPicker variants={variants} currentId={product.id} />
 
           <div className="mb-6 hidden md:block">
             <AddToCart

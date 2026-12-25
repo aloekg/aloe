@@ -2,6 +2,10 @@ export function productTag(id: number): string {
   return `product-${id}`;
 }
 
+export function variantTag(group: string): string {
+  return `variants-${group}`;
+}
+
 export function categoryTag(id: number): string {
   return `category-${id}`;
 }

@@ -24,6 +24,8 @@ type Props = {
   onChange: <K extends keyof ProductInput>(key: K, value: ProductInput[K]) => void;
   onFileSelect: (file: File) => void;
   onSave: () => void;
+  /** Set for a product that belongs to a variant group. */
+  onVariants?: () => void;
 };
 
 export default function ProductEditDrawer({
@@ -37,6 +39,7 @@ export default function ProductEditDrawer({
   onChange,
   onFileSelect,
   onSave,
+  onVariants,
 }: Props) {
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
 
@@ -72,6 +75,12 @@ export default function ProductEditDrawer({
       wide
     >
       <ImageDropzone imageUrl={editing.image_url} uploading={uploading} onFileSelect={onFileSelect} />
+
+      {onVariants && (
+        <button type="button" onClick={onVariants} className="text-sm text-green-700 hover:underline cursor-pointer">
+          Настроить варианты этого товара →
+        </button>
+      )}
 
       <Field label="Название *">
         {(id) => (
