@@ -38,9 +38,9 @@ export default function NewPasswordScreen({ email }: { email: string }) {
           <div className="w-14 h-14 rounded-full bg-green-100 flex items-center justify-center mx-auto text-green-700 text-2xl">
             ✓
           </div>
-          <Title>Пароль изменён</Title>
+          <Title>Пароль изменен</Title>
           <p className="text-sm text-gray-600">
-            Вы вошли в аккаунт с новым паролём. На других устройствах потребуется войти заново.
+            Вы вошли в аккаунт с новым паролем. На других устройствах потребуется войти заново.
           </p>
           <Button type="button" variant="primary" onClick={() => router.push("/")} className="w-full py-2">
             Перейти в магазин

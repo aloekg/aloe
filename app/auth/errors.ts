@@ -1,7 +1,7 @@
 // Match on error.code, not the message: GoTrue rewords its English strings between releases.
 const ERROR_BY_CODE: Record<string, string> = {
   invalid_credentials: "Неверный email или пароль",
-  email_not_confirmed: "Email не подтверждён. Проверьте почту и перейдите по ссылке в письме.",
+  email_not_confirmed: "Email не подтвержден. Проверьте почту и перейдите по ссылке в письме.",
   user_already_exists: "Пользователь с таким email уже зарегистрирован",
   email_exists: "Пользователь с таким email уже зарегистрирован",
   email_address_invalid: "Некорректный email",
@@ -17,7 +17,7 @@ const ERROR_BY_CODE: Record<string, string> = {
 
 const ERROR_BY_MESSAGE: Record<string, string> = {
   "Invalid login credentials": "Неверный email или пароль",
-  "Email not confirmed": "Email не подтверждён. Проверьте почту и перейдите по ссылке в письме.",
+  "Email not confirmed": "Email не подтвержден. Проверьте почту и перейдите по ссылке в письме.",
   "User already registered": "Пользователь с таким email уже зарегистрирован",
 };
 

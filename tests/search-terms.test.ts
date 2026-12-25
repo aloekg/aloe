@@ -8,7 +8,7 @@ describe("searchTerms", () => {
   });
 
   it("leaves Latin words and numbers alone, and splits on punctuation", () => {
-    expect(searchTerms("Huggies 4+, Ёлка")).toEqual(["huggies", "4+", "елк"]);
+    expect(searchTerms("Huggies 4+, Елка")).toEqual(["huggies", "4+", "елк"]);
   });
 
   it("keeps a small word when there is nothing else, and returns nothing for punctuation", () => {

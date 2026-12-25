@@ -29,7 +29,7 @@ export async function saveProfile({ name, phone, address }: { name: string; phon
   // Never return error.message: it names columns and constraints.
   if (error) {
     console.error(`[profile] save failed for ${user.id}: ${error.message}`);
-    throw new Error("Не удалось сохранить профиль. Попробуйте ещё раз.");
+    throw new Error("Не удалось сохранить профиль. Попробуйте еще раз.");
   }
 
   revalidatePath("/profile");
@@ -64,7 +64,7 @@ export async function editReview({
   });
   if (error) {
     console.error("[profile] review update failed:", error.message);
-    return { ok: false, error: "Не удалось сохранить отзыв. Попробуйте ещё раз." };
+    return { ok: false, error: "Не удалось сохранить отзыв. Попробуйте еще раз." };
   }
   if (!data) return { ok: false, error: "Опубликованный отзыв изменить нельзя." };
 

@@ -66,7 +66,7 @@ export default function CheckoutForm({ initial }: Props) {
         }
       } catch {
         if (cancelled) return;
-        setError("Не удалось рассчитать заказ. Обновите страницу и попробуйте ещё раз.");
+        setError("Не удалось рассчитать заказ. Обновите страницу и попробуйте еще раз.");
       }
       if (!cancelled) setQuoting(false);
     })();
@@ -328,7 +328,7 @@ export default function CheckoutForm({ initial }: Props) {
 
       {shortfall > 0 && rejected.length === 0 && (
         <p role="alert" className="text-sm bg-amber-50 border border-amber-300 rounded-lg px-3 py-3 text-amber-900">
-          Минимальная сумма заказа — {MIN_ORDER_TOTAL} <Currency />. Добавьте товаров ещё на{" "}
+          Минимальная сумма заказа — {MIN_ORDER_TOTAL} <Currency />. Добавьте товаров еще на{" "}
           <span className="font-medium">
             {shortfall} <Currency />
           </span>

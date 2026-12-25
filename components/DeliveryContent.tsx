@@ -29,7 +29,7 @@ export default function DeliveryContent({ compact = false }: Props) {
       </section>
 
       <section className={py}>
-        <H className={`${hSize} font-bold text-gray-900 mb-4`}>Жил.массивы и отдалённые районы</H>
+        <H className={`${hSize} font-bold text-gray-900 mb-4`}>Жил.массивы и отдаленные районы</H>
         <div className="flex items-center gap-3">
           <Truck className="w-5 h-5 text-gray-500 shrink-0" />
           <span className="font-semibold text-gray-900 min-w-35">Доставка 300 сом</span>
@@ -54,7 +54,7 @@ export default function DeliveryContent({ compact = false }: Props) {
         <div className="space-y-2 text-sm text-gray-700">
           <p>Принимаем заказы на сайте 24/7</p>
           <p>Обрабатываем заказы с 10:00 до 18:00</p>
-          <p>Доставляем по предварительной договорённости с 13:00 до 20:00</p>
+          <p>Доставляем по предварительной договоренности с 13:00 до 20:00</p>
           <p>Срочная доставка отправляется с 10:00 до 18:00</p>
           <p>Понедельник — выходной</p>
         </div>
@@ -73,7 +73,7 @@ export default function DeliveryContent({ compact = false }: Props) {
             сохранены его товарный вид, упаковка и потребительские свойства.
           </p>
           <p>Обратная доставка оплачивается покупателем. Деньги возвращаем после получения товара.</p>
-          <p>Если товар пришёл повреждённым или не тем — напишите нам в WhatsApp, заменим или вернём деньги.</p>
+          <p>Если товар пришел поврежденным или не тем — напишите нам в WhatsApp, заменим или вернем деньги.</p>
         </div>
       </section>
 

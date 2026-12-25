@@ -119,7 +119,7 @@ describe("sortProducts", () => {
 });
 
 describe("sortProducts — популярные и новые", () => {
-  it("ставит самые покупаемые вперёд", () => {
+  it("ставит самые покупаемые вперед", () => {
     const products = [p(1, 100, 3), p(2, 100, 17), p(3, 100, 0), p(4, 100, 9)];
     expect(sortProducts(products, "popular").map((x) => x.id)).toEqual([2, 4, 1, 3]);
   });
@@ -129,7 +129,7 @@ describe("sortProducts — популярные и новые", () => {
     expect(sortProducts(products, "popular").map((x) => x.id)).toEqual([5, 2, 7, 9]);
   });
 
-  it("ставит недавно добавленные вперёд", () => {
+  it("ставит недавно добавленные вперед", () => {
     const products = [
       p(1, 100, 0, "2017-10-04T10:00:00+00:00"),
       p(2, 100, 0, "2026-09-20T14:40:51+00:00"),

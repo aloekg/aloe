@@ -11,7 +11,7 @@ export default function ProductModalError({ error, reset }: { error: Error & { d
   return (
     <div className="m-auto p-8 text-center">
       <p className="font-medium mb-1">Не удалось загрузить товар</p>
-      <p className="text-sm text-gray-500 mb-5">Закройте окно и попробуйте ещё раз.</p>
+      <p className="text-sm text-gray-500 mb-5">Закройте окно и попробуйте еще раз.</p>
       <Button variant="primary" size="md" onClick={reset}>
         Повторить
       </Button>

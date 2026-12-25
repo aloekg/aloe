@@ -31,7 +31,7 @@ function AuthPageContent() {
             {confirmed && (
               <div className="mb-4 flex items-center gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
                 <span className="text-green-700 text-base">✓</span>
-                Email успешно подтверждён! Теперь вы можете войти в аккаунт.
+                Email успешно подтвержден! Теперь вы можете войти в аккаунт.
               </div>
             )}
             {confirmError && (

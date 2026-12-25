@@ -6,7 +6,7 @@ import type { OrderItem } from "@/types";
 export const REVIEW_STATUS = {
   pending: { label: "На модерации", cls: "bg-yellow-100 text-yellow-700" },
   approved: { label: "Опубликован", cls: "bg-green-100 text-green-700" },
-  rejected: { label: "Отклонён", cls: "bg-red-100 text-red-700" },
+  rejected: { label: "Отклонен", cls: "bg-red-100 text-red-700" },
 } as const;
 
 export type ReviewStatus = keyof typeof REVIEW_STATUS;

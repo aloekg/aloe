@@ -5,6 +5,7 @@ import {
   compareValues,
   formatValue,
   guessValue,
+  parseVariantOptions,
   specsOf,
   validateVariantGroup,
   type Variant,
@@ -21,10 +22,10 @@ const variant = (id: number, options: Variant["options"]): Variant => ({
 describe("validateVariantGroup", () => {
   it("accepts a group and keeps the first spelling of a value", () => {
     const result = validateVariantGroup([
-      { id: 1, options: { Аромат: "Ваниль", Объём: "250 мл" } },
-      { id: 2, options: { Аромат: " ваниль ", Объём: "750 мл" } },
+      { id: 1, options: { Аромат: "Ваниль", Объем: "250 мл" } },
+      { id: 2, options: { Аромат: " ваниль ", Объем: "750 мл" } },
     ]);
-    expect(result.ok && result.members[1].options).toEqual({ Аромат: "Ваниль", Объём: "750 мл" });
+    expect(result.ok && result.members[1].options).toEqual({ Аромат: "Ваниль", Объем: "750 мл" });
   });
 
   it.each([
@@ -60,8 +61,8 @@ describe("validateVariantGroup", () => {
     [
       "four rows",
       [
-        { id: 1, options: { Вид: "а", Аромат: "а", Вес: "1 кг", Объём: "1 л" } },
-        { id: 2, options: { Вид: "б", Аромат: "б", Вес: "2 кг", Объём: "2 л" } },
+        { id: 1, options: { Вид: "а", Аромат: "а", Вес: "1 кг", Объем: "1 л" } },
+        { id: 2, options: { Вид: "б", Аромат: "б", Вес: "2 кг", Объем: "2 л" } },
       ],
     ],
   ])("rejects %s", (_, members) => {
@@ -71,7 +72,7 @@ describe("validateVariantGroup", () => {
 
 describe("a value shared by the group", () => {
   const members = [
-    { id: 1, options: { Аромат: "Лимон", Объём: "500 мл" } },
+    { id: 1, options: { Аромат: "Лимон", Объем: "500 мл" } },
     { id: 2, options: { Аромат: "Яблоко" } },
   ];
 
@@ -128,40 +129,40 @@ describe("a value the group shares", () => {
 
 describe("formatValue", () => {
   it.each(["750мл", "750 мл", "750  МЛ", " 750 ml ", "750 мл."])("stores %j as one spelling", (typed) => {
-    expect(formatValue("Объём", typed)).toBe("750 мл");
+    expect(formatValue("Объем", typed)).toBe("750 мл");
   });
 
   it("tidies other sizes and leaves words alone", () => {
-    expect(formatValue("Объём", "1.5л")).toBe("1,5 л");
+    expect(formatValue("Объем", "1.5л")).toBe("1,5 л");
     expect(formatValue("Вес", "125гр")).toBe("125 г");
     expect(formatValue("Количество", "30")).toBe("30 шт");
-    expect(formatValue("Объём", "2х250 мл")).toBe("2х250 мл");
+    expect(formatValue("Объем", "2х250 мл")).toBe("2х250 мл");
     expect(formatValue("Аромат", "  Морская   свежесть ")).toBe("Морская свежесть");
   });
 
   it("is required to have a unit for a volume", () => {
     const result = validateVariantGroup([
-      { id: 1, options: { Объём: "750" } },
-      { id: 2, options: { Объём: "250 мл" } },
+      { id: 1, options: { Объем: "750" } },
+      { id: 2, options: { Объем: "250 мл" } },
     ]);
-    expect(result).toEqual({ ok: false, error: "Объём: укажите мл или л" });
+    expect(result).toEqual({ ok: false, error: "Объем: укажите мл или л" });
   });
 });
 
 describe("cartName", () => {
   it("adds only what the name leaves out", () => {
-    expect(cartName("Средство для стекол, 500 мл", { Аромат: "Лимон", Объём: "500мл" })).toBe(
+    expect(cartName("Средство для стекол, 500 мл", { Аромат: "Лимон", Объем: "500мл" })).toBe(
       "Средство для стекол, 500 мл (Лимон)",
     );
-    expect(cartName("Cottage Ананас & Кокос, 750 мл", { Аромат: "Ананас и кокос", Объём: "750 мл" })).toBe(
+    expect(cartName("Cottage Ананас & Кокос, 750 мл", { Аромат: "Ананас и кокос", Объем: "750 мл" })).toBe(
       "Cottage Ананас & Кокос, 750 мл",
     );
-    expect(cartName("Гель с ароматом лимона, 1,5 л", { Аромат: "Лимон", Объём: "1,5 л" })).toBe(
+    expect(cartName("Гель с ароматом лимона, 1,5 л", { Аромат: "Лимон", Объем: "1,5 л" })).toBe(
       "Гель с ароматом лимона, 1,5 л",
     );
-    expect(cartName("Молочко 250 мл", { Объём: "50 мл" })).toBe("Молочко 250 мл (50 мл)");
+    expect(cartName("Молочко 250 мл", { Объем: "50 мл" })).toBe("Молочко 250 мл (50 мл)");
     expect(cartName("Паста 780гр", { Вес: "780 г" })).toBe("Паста 780гр");
-    expect(cartName("Гель для белья2,75 л", { Объём: "2,75 л" })).toBe("Гель для белья2,75 л");
+    expect(cartName("Гель для белья2,75 л", { Объем: "2,75 л" })).toBe("Гель для белья2,75 л");
     expect(cartName("Порошок с ароматом розы", { Вид: "Роза" })).toBe("Порошок с ароматом розы");
     expect(cartName("Гель с розмарином", { Вид: "Роза" })).toBe("Гель с розмарином (Роза)");
     expect(cartName("Порошок 3000г", { Вес: "3 кг" })).toBe("Порошок 3000г");
@@ -177,18 +178,18 @@ describe("compareValues", () => {
 
 describe("guessValue", () => {
   it("reads the size from the name", () => {
-    expect(guessValue("Объём", "Cottage Молочко для душа Банан, 250 мл")).toBe("250 мл");
+    expect(guessValue("Объем", "Cottage Молочко для душа Банан, 250 мл")).toBe("250 мл");
     expect(guessValue("Вес", "Порошок Миф 3кг")).toBe("3 кг");
-    expect(guessValue("Объём", "Мыло 125 гр")).toBe("");
+    expect(guessValue("Объем", "Мыло 125 гр")).toBe("");
     expect(guessValue("Аромат", "Мыло 125 гр")).toBe("");
   });
 });
 
 describe("buildVariantRows", () => {
   const variants = [
-    variant(1, { Аромат: "Ваниль", Объём: "250 мл" }),
-    variant(2, { Аромат: "Ваниль", Объём: "750 мл" }),
-    variant(3, { Аромат: "Банан", Объём: "250 мл" }),
+    variant(1, { Аромат: "Ваниль", Объем: "250 мл" }),
+    variant(2, { Аромат: "Ваниль", Объем: "750 мл" }),
+    variant(3, { Аромат: "Банан", Объем: "250 мл" }),
   ];
 
   it("keeps the other attribute when switching one", () => {
@@ -210,7 +211,7 @@ describe("buildVariantRows", () => {
     const sameVolume = [variants[0], variants[2]];
     expect(buildVariantRows(sameVolume, 1).map((r) => [r.attribute, r.choices.length])).toEqual([
       ["Аромат", 2],
-      ["Объём", 1],
+      ["Объем", 1],
     ]);
     expect(buildVariantRows([variants[0]], 1)).toEqual([]);
   });
@@ -262,7 +263,7 @@ describe("photos on the buttons", () => {
 
   it("are left out when only the size differs", () => {
     const rows = buildVariantRows(
-      [variant(1, { Аромат: "Роза", Объём: "1 л" }), variant(2, { Аромат: "Роза", Объём: "2 л" })],
+      [variant(1, { Аромат: "Роза", Объем: "1 л" }), variant(2, { Аромат: "Роза", Объем: "2 л" })],
       1,
     );
     expect(pictured(rows)).toEqual([]);
@@ -320,8 +321,28 @@ describe("sizes", () => {
   });
 
   it("reads «чая» as the scent «Чай»", () => {
-    expect(cartName("Мыло с экстрактом зеленого чая", { Аромат: "Зелёный чай" })).toBe(
+    expect(cartName("Мыло с экстрактом зеленого чая", { Аромат: "Зеленый чай" })).toBe(
       "Мыло с экстрактом зеленого чая",
     );
+  });
+});
+
+describe("одно и то же значение в двух характеристиках", () => {
+  const group = [variant(1, { Вид: "Лимон", Аромат: "Лимон" }), variant(2, { Вид: "Мята", Аромат: "Мята" })];
+
+  it("не повторяет ряд кнопок и отдает фото оставшемуся", () => {
+    const rows = buildVariantRows(group, 1);
+    expect(rows.map((r) => [r.attribute, r.pictured])).toEqual([["Вид", true]]);
+  });
+
+  it("в корзине добавляет значение один раз", () => {
+    expect(cartName("Порошок", { Вид: "Лимон", Аромат: "лимон" })).toBe("Порошок (лимон)");
+  });
+
+  it("читает старые ключи и значения с «е»", () => {
+    expect(parseVariantOptions({ "Объ\u0451м": "1 л", Аромат: "Зел\u0451ный чай" })).toEqual({
+      Объем: "1 л",
+      Аромат: "Зеленый чай",
+    });
   });
 });

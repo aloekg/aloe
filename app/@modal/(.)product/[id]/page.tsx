@@ -64,7 +64,8 @@ export default async function ProductModalPage({ params }: { params: Promise<{ i
           <FavoriteButton productId={product.id} />
         </div>
 
-        <div className="flex flex-col">
+        {/* `min-w-0`: a scrolling variant row must not widen the column past the screen. */}
+        <div className="flex min-w-0 flex-col">
           <a href={productHref} className="text-lg font-semibold mb-2 hover:underline w-fit">
             {product.name}
           </a>

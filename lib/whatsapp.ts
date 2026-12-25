@@ -37,13 +37,13 @@ type OrderMessage = {
 // Keyed by the same statuses as ORDER_STATUS.
 const STATUS_MESSAGE: Record<string, (o: OrderMessage) => string> = {
   new: (o) => `Мы получили ваш заказ №${o.orderId} на сумму ${o.total} сом.`,
-  confirmed: (o) => `Ваш заказ №${o.orderId} подтверждён, сумма к оплате — ${o.total} сом. Передаём его в доставку.`,
+  confirmed: (o) => `Ваш заказ №${o.orderId} подтвержден, сумма к оплате — ${o.total} сом. Передаем его в доставку.`,
   processing: (o) => `Ваш заказ №${o.orderId} передан курьеру — он свяжется с вами перед доставкой.`,
   // The review link is the proof of purchase: it must go only to the customer's own number.
   delivered: (o) =>
     `Ваш заказ №${o.orderId} доставлен. Спасибо за покупку!` +
-    (o.reviewToken ? `\n\nБудем рады отзыву — это займёт минуту: ${SITE_URL}/review/${o.reviewToken}` : ""),
-  cancelled: (o) => `Ваш заказ №${o.orderId} отменён. Если это ошибка — напишите нам, оформим заново.`,
+    (o.reviewToken ? `\n\nБудем рады отзыву — это займет минуту: ${SITE_URL}/review/${o.reviewToken}` : ""),
+  cancelled: (o) => `Ваш заказ №${o.orderId} отменен. Если это ошибка — напишите нам, оформим заново.`,
 };
 
 export function orderStatusMessage(order: OrderMessage): string {

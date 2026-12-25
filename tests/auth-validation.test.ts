@@ -77,7 +77,7 @@ describe("passwordStrength", () => {
   });
 
   it("stays red while any rule is unmet, however long the password", () => {
-    // Was: a green "Надёжный" on a password the form then refused.
+    // Was: a green "Надежный" on a password the form then refused.
     for (const invalid of ["parolparolparolparol", "PAROLPAROLPAROLPAROL", "Parol", "12345678901234567890"]) {
       expect(passwordRules(invalid).every((r) => r.ok)).toBe(false);
       expect(passwordStrength(invalid).score).toBe(1);

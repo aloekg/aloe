@@ -87,7 +87,7 @@ export default function ProductCarousel({
         {canScrollNext && (
           <Button
             onClick={scrollNext}
-            aria-label="Вперёд"
+            aria-label="Вперед"
             className="hidden md:flex absolute right-0 top-16 translate-x-1/2 w-9 h-9 rounded-full bg-white shadow-md border border-gray-200 items-center justify-center text-gray-700 hover:bg-gray-50 transition-colors z-10"
           >
             <ChevronRight className="size-5" />

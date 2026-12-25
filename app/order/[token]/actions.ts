@@ -25,7 +25,7 @@ export async function claimOrder(token: string): Promise<{ ok: false; error: str
     const { error } = await claimOrderForUser(admin, order.id, user.id);
     if (error) {
       console.error("[order] claim failed:", error.message);
-      return { ok: false, error: "Не удалось привязать заказ. Попробуйте ещё раз." };
+      return { ok: false, error: "Не удалось привязать заказ. Попробуйте еще раз." };
     }
   }
 

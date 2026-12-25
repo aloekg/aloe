@@ -87,7 +87,7 @@ export default function AdminBanners({ banners: initial, type }: { banners: Bann
       return;
     }
     setBanners((prev) => prev.filter((b) => b.id !== id));
-    show("Баннер удалён", "info");
+    show("Баннер удален", "info");
   }
 
   async function onDrop(dropIndex: number) {
@@ -102,7 +102,7 @@ export default function AdminBanners({ banners: initial, type }: { banners: Bann
     if (!result.ok) {
       show(result.error, "error");
     } else {
-      show("Порядок сохранён", "success");
+      show("Порядок сохранен", "success");
     }
   }
 
@@ -196,7 +196,7 @@ export default function AdminBanners({ banners: initial, type }: { banners: Bann
                   <input
                     type="text"
                     maxLength={200}
-                    placeholder="Что на баннере и куда ведёт — для тех, кто не видит картинку"
+                    placeholder="Что на баннере и куда ведет — для тех, кто не видит картинку"
                     aria-label={`Описание баннера ${i + 1} для скринридера`}
                     value={alts[b.id] ?? ""}
                     onChange={(e) => setAlts((prev) => ({ ...prev, [b.id]: e.target.value }))}

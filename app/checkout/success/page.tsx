@@ -11,8 +11,8 @@ export const metadata = {
 
 const STEPS = [
   { icon: Phone, title: "Позвоним и подтвердим", text: "Уточним состав заказа, адрес и время доставки." },
-  { icon: Package, title: "Привезём", text: "В день заказа, если вы оформили его до 15:00." },
-  { icon: Wallet, title: "Оплатите при получении", text: "Наличными курьеру или переводом на кошелёк." },
+  { icon: Package, title: "Привезем", text: "В день заказа, если вы оформили его до 15:00." },
+  { icon: Wallet, title: "Оплатите при получении", text: "Наличными курьеру или переводом на кошелек." },
 ];
 
 export default async function CheckoutSuccessPage({

@@ -63,10 +63,10 @@ export const RETURN_WINDOW_DAYS = 14;
 
 export const ORDER_STATUS: Record<string, { label: string; cls: string }> = {
   new: { label: "Новый", cls: "bg-blue-100 text-blue-700" },
-  confirmed: { label: "Подтверждён", cls: "bg-yellow-100 text-yellow-700" },
+  confirmed: { label: "Подтвержден", cls: "bg-yellow-100 text-yellow-700" },
   processing: { label: "В доставке", cls: "bg-orange-100 text-orange-700" },
   delivered: { label: "Доставлен", cls: "bg-green-100 text-green-700" },
-  cancelled: { label: "Отменён", cls: "bg-red-100 text-red-700" },
+  cancelled: { label: "Отменен", cls: "bg-red-100 text-red-700" },
 };
 
 // `new` is excluded on purpose: an unconfirmed order must not count towards purchase_count.
@@ -84,7 +84,7 @@ export function purchaseCountDelta(prev: string | null | undefined, next: string
 }
 
 export function deliveryFreeNote(id: string | null): string {
-  if (id === "regions") return "по договорённости";
+  if (id === "regions") return "по договоренности";
   if (id === "urgent") return "оплата курьеру";
   return "бесплатно";
 }
