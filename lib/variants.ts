@@ -236,6 +236,10 @@ function states(name: string[], value: string): boolean {
 export function cartName(name: string, rawOptions: unknown): string {
   const options = parseVariantOptions(rawOptions);
   const stated = words(name);
-  const missing = VARIANT_ATTRIBUTES.flatMap((a) => options[a] ?? []).filter((v) => !states(stated, v));
+  // The same amount in another unit is stated too: «3000г» says «3 кг».
+  const sizes = [...name.matchAll(new RegExp(SIZE_PATTERN, "gi"))].map((m) => amount(m[0]));
+  const missing = VARIANT_ATTRIBUTES.flatMap((a) => options[a] ?? []).filter(
+    (v) => !states(stated, v) && !(amount(v) != null && sizes.includes(amount(v))),
+  );
   return missing.length ? `${name} (${missing.join(", ")})` : name;
 }
