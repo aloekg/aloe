@@ -196,6 +196,9 @@ export type Database = {
           delivery_cost: number
           delivery_type: string | null
           id: number
+          invoice_number: number | null
+          invoice_payer: string | null
+          invoiced_at: string | null
           items: Json
           notified_at: string | null
           review_token: string
@@ -212,6 +215,9 @@ export type Database = {
           delivery_cost?: number
           delivery_type?: string | null
           id?: number
+          invoice_number?: number | null
+          invoice_payer?: string | null
+          invoiced_at?: string | null
           items: Json
           notified_at?: string | null
           review_token?: string
@@ -228,6 +234,9 @@ export type Database = {
           delivery_cost?: number
           delivery_type?: string | null
           id?: number
+          invoice_number?: number | null
+          invoice_payer?: string | null
+          invoiced_at?: string | null
           items?: Json
           notified_at?: string | null
           review_token?: string
@@ -455,6 +464,28 @@ export type Database = {
       increment_product_purchase_counts: {
         Args: { items: Json }
         Returns: undefined
+      }
+      issue_payment_invoice: {
+        Args: { p_order_id: number; p_payer: string }
+        Returns: {
+              comment: string | null
+              created_at: string
+              customer_address: string | null
+              customer_name: string | null
+              customer_phone: string | null
+              delivery_cost: number
+              delivery_type: string | null
+              id: number
+              invoice_number: number | null
+              invoice_payer: string | null
+              invoiced_at: string | null
+              items: Json
+              notified_at: string | null
+              review_token: string
+              status: string
+              total: number
+              user_id: string | null
+        }[]
       }
       rate_limit_hit: {
         Args: {

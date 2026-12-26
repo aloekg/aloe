@@ -282,6 +282,7 @@ legacy 301s match with a leading wildcard no btree can serve.
 | delivery_cost    | numeric     | not null, default 0                                                                                                                          |
 | status           | text        | `new` \| `confirmed` \| `processing` \| `delivered` \| `cancelled` — CHECK-constrained to those five, matching `ORDER_STATUS`                |
 | notified_at      | timestamptz | nullable — when the admin email was confirmed sent; NULL = never                                                                             |
+| invoice_number   | int         | nullable, unique — number of the payment invoice; `invoice_payer` and `invoiced_at` go with it                                               |
 | created_at       | timestamptz |                                                                                                                                              |
 
 ### cart_items
@@ -524,7 +525,7 @@ still has four neighbours to show. The rendered result is identical to the old q
 | `app/profile/actions.ts`        | `saveProfile()`, `editReview()` — правка своего отзыва, всегда возвращающая его на модерацию                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `app/brands/[brand]/actions.ts` | `loadMoreBrandProducts()` — cached, paginated, backs the infinite-scroll brand page                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `app/order/[token]/actions.ts`  | `claimOrder()` — привязать гостевой заказ к аккаунту по кнопке (см. «Product reviews»); GET страницы ничего не меняет                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `app/admin/actions.ts`          | `upsertProduct()`, `deleteProduct()`, `bulkUpdateProducts()`, `uploadProductImage()`, `upsertCategory()`, `deleteCategory()`, `uploadCategoryImage()`, `reorderSubcategories()`, `upsertBrand()`, `deleteBrand()`, `upsertBanner()`, `deleteBanner()`, `uploadBannerImage()`, `reorderBanners()`, `updateOrderStatus()`, `updateOrderItems()`, `updateOrderDelivery()`, `getRepeatDraft()`, `createRepeatOrder()`, `downloadInvoice()`, `resendOrderNotification()`, `setUserRole()` — all gated by `assertAdmin()` and run through a service-role client. Writes copy an explicit column list (`pick()`), never the client's object |
+| `app/admin/actions.ts`          | `upsertProduct()`, `deleteProduct()`, `bulkUpdateProducts()`, `uploadProductImage()`, `upsertCategory()`, `deleteCategory()`, `uploadCategoryImage()`, `reorderSubcategories()`, `upsertBrand()`, `deleteBrand()`, `upsertBanner()`, `deleteBanner()`, `uploadBannerImage()`, `reorderBanners()`, `updateOrderStatus()`, `updateOrderItems()`, `updateOrderDelivery()`, `getRepeatDraft()`, `createRepeatOrder()`, `downloadInvoice()`, `getPaymentInvoiceDraft()`, `createPaymentInvoice()`, `resendOrderNotification()`, `setUserRole()` — all gated by `assertAdmin()` and run through a service-role client. Writes copy an explicit column list (`pick()`), never the client's object |
 
 ## Auth
 
@@ -730,14 +731,23 @@ the analytics count a custom line towards revenue and units sold but never rank 
 
 **Repeating an order.** A customer rings and asks for the same again, so every order card in the
 admin has «Повторить»: a drawer (`RepeatOrderDrawer`) with a draft the admin checks before creating
-it. `buildRepeatLines()` (`lib/repeat-order.ts`, `tests/repeat-order.test.ts`) reprices catalogue
-lines from the published products — a changed price is shown as «было X», a product that is no
-longer sold is listed rather than added — and carries custom lines over unchanged. A phone-agreed
-delivery fee and the old comment are shown as hints, not copied. `createRepeatOrder()` takes prices
+it. `buildRepeatLines()` (`lib/repeat-order.ts`, `tests/repeat-order.test.ts`) keeps the previous
+order's prices, since corporate customers' prices are typed in by hand; where the catalogue now asks
+otherwise the line says so, and «Актуализировать цены» switches them all (and back). A product that is
+no longer sold is listed rather than added, and custom lines carry over unchanged. A phone-agreed
+delivery fee is carried over too; the old comment is only shown as a hint. `createRepeatOrder()` takes prices
 from the client, like the order editor, inserts with status `new` (so `purchase_count` waits for
 confirmation), keeps `user_id` only while the phone is the same, and sends the usual order email
 (`lib/order-notification.ts`, shared with «Отправить» on the card). The checkout minimum is not
 applied.
+
+**Payment invoices («счет на оплату»).** A corporate customer pays by bank transfer, so each order
+card can issue an invoice PDF (`PaymentInvoiceDrawer` → `createPaymentInvoice` →
+`lib/payment-invoice-pdf.ts`). The admin types who it is billed to («Кому»), prefilled from the last
+invoice for the same phone. The number comes from `invoice_number_seq` through
+`issue_payment_invoice()`, once per order: a reissue keeps number and date and reprints the current
+items and prices, with delivery as one more line. The seller's details come from the
+`INVOICE_SELLER_*` variables, because the repository is public.
 
 **WhatsApp is a link, not an integration.** Each row in the admin order list carries a `wa.me`
 link to the customer's chat with a message for the order's current status already typed in

@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { FaWhatsapp } from "react-icons/fa";
-import { Download, Pencil, Repeat, Search, X } from "lucide-react";
+import { Download, FileText, Pencil, Repeat, Search, X } from "lucide-react";
 import Button from "@/components/Button";
 import Currency from "@/components/Currency";
 import Pagination from "@/components/Pagination";
@@ -12,10 +12,11 @@ import { orderStatusMessage, whatsAppLink } from "@/lib/whatsapp";
 import { useToast } from "@/store/toast";
 import type { Order } from "@/types";
 import { resendOrderNotification } from "./actions";
-import { fetchInvoiceFile } from "./invoice-file";
+import { fetchInvoiceFile, saveFile } from "./invoice-file";
 import OrderDeliveryEditor from "./OrderDeliveryEditor";
 import OrderItemsEditor from "./OrderItemsEditor";
 import OrderStatusSelect from "./OrderStatusSelect";
+import PaymentInvoiceDrawer from "./PaymentInvoiceDrawer";
 import RepeatOrderDrawer from "./RepeatOrderDrawer";
 import ShareInvoiceButton from "./ShareInvoiceButton";
 import { useAdminListNav, useDebouncedSearch } from "./useAdminListNav";
@@ -63,6 +64,9 @@ export default function AdminOrders({
   // Their email leaves after the response, so "not confirmed" would be premature until a reload.
   const [sending, setSending] = useState<Set<number>>(() => new Set());
 
+  const [invoicingId, setInvoicingId] = useState<number | null>(null);
+  const closeInvoicing = useCallback(() => setInvoicingId(null), []);
+
   const closeRepeat = useCallback(() => setRepeatingId(null), []);
 
   function handleRepeated(newOrderId: number) {
@@ -103,13 +107,7 @@ export default function AdminOrders({
 
   async function handleDownloadInvoice(orderId: number) {
     const file = await fetchInvoiceFile(orderId);
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = file.name;
-    a.click();
-    URL.revokeObjectURL(url);
+    if (file) saveFile(file);
   }
 
   return (
@@ -272,7 +270,19 @@ export default function AdminOrders({
                   >
                     <Download className="w-3.5 h-3.5" /> Накладная
                   </Button>
-                  <ShareInvoiceButton orderId={order.id} revision={invoiceRevision} />
+                  <ShareInvoiceButton
+                    revision={invoiceRevision}
+                    load={() => fetchInvoiceFile(order.id)}
+                    label="Поделиться накладной"
+                  />
+                  <Button
+                    type="button"
+                    onClick={() => setInvoicingId(order.id)}
+                    className="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700"
+                  >
+                    <FileText className="w-3.5 h-3.5" />{" "}
+                    {order.invoice_number ? `Счет № ${order.invoice_number}` : "Счет на оплату"}
+                  </Button>
                   <Button
                     type="button"
                     onClick={() => setRepeatingId(order.id)}
@@ -329,6 +339,8 @@ export default function AdminOrders({
           );
         })}
       </div>
+
+      {invoicingId != null && <PaymentInvoiceDrawer orderId={invoicingId} onClose={closeInvoicing} />}
 
       {repeatingId != null && (
         <RepeatOrderDrawer orderId={repeatingId} onClose={closeRepeat} onCreated={handleRepeated} />
