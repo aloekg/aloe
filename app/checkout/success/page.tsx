@@ -2,7 +2,9 @@ import { Check, MessageCircle, Package, Phone, Wallet } from "lucide-react";
 import Link from "next/link";
 import { InstallAppIos, MainContainer } from "@/components";
 import { WHATSAPP_LINK } from "@/lib/constants";
+import { isReviewToken } from "@/lib/reviews";
 import { createClient } from "@/lib/supabase-server";
+import SiteFeedback from "./SiteFeedback";
 
 export const metadata = {
   title: "Заказ оформлен",
@@ -97,6 +99,8 @@ export default async function CheckoutSuccessPage({
           </Link>
         </div>
       )}
+
+      {token && isReviewToken(token) && <SiteFeedback token={token} />}
 
       <p className="mt-6 text-center text-sm text-gray-500">
         Что-то не так с заказом?{" "}

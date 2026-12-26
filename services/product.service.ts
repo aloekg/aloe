@@ -1,4 +1,5 @@
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
+import { POPULAR_LIMIT } from "@/lib/constants";
 import { loadAllPages, strict } from "@/lib/db";
 import type { SortValue } from "@/lib/page-params";
 import { searchPhrase, searchTerms } from "@/lib/search-terms";
@@ -64,7 +65,9 @@ export async function getPopularProducts(supabase: SupabaseClient<Database>, lim
     .order("purchase_count", { ascending: false })
     .order("id")
     .limit(limit);
-  return toList("popular-products", res);
+  // The total feeds «+N еще», which leads to /popular and its cap.
+  const list = toList("popular-products", res);
+  return { ...list, total: Math.min(list.total, POPULAR_LIMIT) };
 }
 
 export async function getPopularProductsPaginated(
@@ -72,6 +75,9 @@ export async function getPopularProductsPaginated(
   options: { page: number; pageSize?: number },
 ) {
   const { page, pageSize = 20 } = options;
+  const [from, to] = range(page, pageSize);
+  if (from >= POPULAR_LIMIT) return { products: [], total: POPULAR_LIMIT };
+
   const res = await supabase
     .from("products")
     .select(LIST_COLUMNS, COUNT)
@@ -79,8 +85,9 @@ export async function getPopularProductsPaginated(
     .gt("purchase_count", 0)
     .order("purchase_count", { ascending: false })
     .order("id")
-    .range(...range(page, pageSize));
-  return toList("popular-paginated", res);
+    .range(from, Math.min(to, POPULAR_LIMIT - 1));
+  const list = toList("popular-paginated", res);
+  return { ...list, total: Math.min(list.total, POPULAR_LIMIT) };
 }
 
 export async function getHomePageCategoryProducts(
