@@ -23,6 +23,8 @@ import { generatePaymentInvoicePdf } from "@/lib/payment-invoice-pdf";
 import { buildRepeatLines, isSamePhone, type RepeatDraft, type RepeatOrderInput } from "@/lib/repeat-order";
 import { REVIEW_STATUS } from "@/lib/reviews";
 import { adminRole } from "@/lib/roles";
+import type { MatchResult } from "@/lib/shopping-list";
+import { matchList, readForm } from "@/lib/shopping-list-match";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { createClient } from "@/lib/supabase-server";
 import { CONTACT_LIMITS, normalizeText } from "@/lib/text";
@@ -1021,4 +1023,11 @@ export async function removeReview(reviewId: number) {
     revalidatePath(`/product/${data.product_id}`);
   }
   revalidatePath("/admin/reviews");
+}
+
+export async function matchShoppingListForOrder(form: FormData): Promise<MatchResult> {
+  await assertAdmin();
+  const read = await readForm(form);
+  if ("error" in read) return { ok: false, error: read.error };
+  return matchList(adminDb(), read.input);
 }

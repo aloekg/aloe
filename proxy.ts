@@ -40,5 +40,6 @@ export const config = {
     "/order/:path*",
     "/profile/:path*",
     "/review/:path*",
+    "/shopping-list",
   ],
 };

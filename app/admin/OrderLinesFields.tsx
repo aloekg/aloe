@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { Minus, PencilLine, Plus, Search, Trash2 } from "lucide-react";
+import { ListPlus, Minus, PencilLine, Plus, Search, Trash2 } from "lucide-react";
 import Button from "@/components/Button";
 import Currency from "@/components/Currency";
+import ShoppingListMatcher, { type PickedProduct } from "@/components/ShoppingListMatcher";
 import { useOutsideClick } from "@/hooks/useOutsideClick";
 import { MIN_QUERY, useProductAutocomplete } from "@/hooks/useProductAutocomplete";
 import {
@@ -17,6 +18,7 @@ import {
   type OrderItemInput,
 } from "@/lib/order-pricing";
 import { cartName } from "@/lib/variants";
+import { matchShoppingListForOrder } from "./actions";
 
 // Price and quantity are held as raw strings: mid-typing states like "12." or "" are NaN as numbers.
 export type Draft = {
@@ -83,6 +85,9 @@ export default function OrderLinesFields({ items, onChange }: Props) {
   const [dismissedFor, setDismissedFor] = useState<string | null>(null);
   const [focusId, setFocusId] = useState<number | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
+  const [listOpen, setListOpen] = useState(false);
+  // Kept after the panel closes: the admin still has to find these by hand.
+  const [missing, setMissing] = useState<string[]>([]);
 
   const { results: suggestions } = useProductAutocomplete(query, SUGGESTIONS_LIMIT);
   const results = useMemo(
@@ -103,6 +108,19 @@ export default function OrderLinesFields({ items, onChange }: Props) {
       return prev.map((i) => (i.id === product.id ? { ...i, quantity: String(quantity) } : i));
     });
     setQuery("");
+  }
+
+  function addFromList(products: PickedProduct[], notFound: string[]) {
+    onChange((prev) =>
+      products.reduce((next, p) => {
+        const existing = next.find((i) => i.id === p.id);
+        if (!existing) return [...next, toDraft(p)];
+        const quantity = Math.min(MAX_QUANTITY, (parseQuantityInput(existing.quantity) ?? 0) + p.quantity);
+        return next.map((i) => (i.id === p.id ? { ...i, quantity: String(quantity) } : i));
+      }, prev),
+    );
+    setMissing(notFound);
+    setListOpen(false);
   }
 
   function addCustom() {
@@ -258,6 +276,26 @@ export default function OrderLinesFields({ items, onChange }: Props) {
           <PencilLine className="w-3.5 h-3.5" /> Свой товар
         </Button>
       </div>
+
+      <Button
+        type="button"
+        variant="ghost"
+        onClick={() => setListOpen(!listOpen)}
+        aria-expanded={listOpen}
+        className="inline-flex items-center gap-1"
+      >
+        <ListPlus className="w-4 h-4" /> {listOpen ? "Скрыть список" : "Вставить список"}
+      </Button>
+      {listOpen && (
+        <div className="rounded-lg border border-gray-200 p-2">
+          <ShoppingListMatcher
+            match={matchShoppingListForOrder}
+            onConfirm={addFromList}
+            confirmLabel="Добавить в заказ"
+          />
+        </div>
+      )}
+      {missing.length > 0 && <p className="text-sm text-amber-700">Не нашли в каталоге: {missing.join("; ")}</p>}
     </>
   );
 }
