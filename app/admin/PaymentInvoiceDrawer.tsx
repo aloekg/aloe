@@ -91,7 +91,12 @@ export default function PaymentInvoiceDrawer({ orderId, onClose }: { orderId: nu
             </span>
           </p>
           {payer.trim() && (
-            <ShareInvoiceButton revision={`${payer}|${draft.total}`} load={issue} label="Поделиться счетом" />
+            <ShareInvoiceButton
+              revision={`${payer}|${draft.total}`}
+              load={issue}
+              label="Поделиться счетом"
+              className="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700"
+            />
           )}
         </>
       )}

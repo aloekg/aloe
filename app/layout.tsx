@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Lobster } from "next/font/google";
 import NextTopLoader from "nextjs-toploader";
 import {
+  AssistantWidget,
   AuthModal,
   AuthSync,
   CategoryNav,
@@ -11,7 +12,6 @@ import {
   Header,
   JsonLd,
   MobileBottomNav,
-  ShoppingListButton,
   Toaster,
 } from "@/components";
 import { getCachedCategories } from "@/lib/cached-queries";
@@ -115,7 +115,7 @@ export default async function RootLayout({ children, modal }: { children: React.
         {children}
         <Footer />
         <MobileBottomNav />
-        <ShoppingListButton />
+        <AssistantWidget />
         <Toaster />
         <AuthModal />
         {modal}

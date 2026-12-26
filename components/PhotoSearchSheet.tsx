@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import Image from "next/image";
-import { searchByPhoto } from "@/app/shopping-list/actions";
+import { searchByPhoto } from "@/app/assistant/actions";
 import type { ListProduct, PhotoResult } from "@/lib/shopping-list";
 import { shrinkPhoto } from "@/lib/shrink-photo";
 import AddToCart from "./AddToCart";

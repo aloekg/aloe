@@ -7,6 +7,7 @@ import {
   MAX_LIST_CHARS,
   MAX_PHOTO_BYTES,
   MAX_PHOTO_CANDIDATES,
+  NO_PRODUCTS_IN_LIST,
   photoQueries,
   type ListProduct,
   type MatchResult,
@@ -43,7 +44,7 @@ export async function matchList(
 
   try {
     const lines = await readList(input);
-    if (lines.length === 0) return { ok: false, error: "Не нашли в списке ни одного товара" };
+    if (lines.length === 0) return { ok: false, error: NO_PRODUCTS_IN_LIST };
 
     const found = await Promise.all(lines.map((l) => searchCandidates(supabase, l.queries, MAX_CANDIDATES)));
     const choices = await chooseProducts(
@@ -93,4 +94,16 @@ export async function findByPhoto(
     console.error("[photo-search]", e);
     return { ok: false, error: "Не получилось распознать фото, попробуйте еще раз чуть позже" };
   }
+}
+
+// What this customer ordered before wins when a line names no brand.
+export async function boughtBy(supabase: SupabaseClient<Database>, userId: string) {
+  const { data } = await supabase
+    .from("orders")
+    .select("items")
+    .eq("user_id", userId)
+    .neq("status", "cancelled")
+    .order("created_at", { ascending: false })
+    .limit(10);
+  return new Set((data ?? []).flatMap((o) => (o.items as { id: number }[]).map((i) => i.id)));
 }

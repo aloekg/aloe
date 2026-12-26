@@ -89,9 +89,6 @@ export default function CartPage() {
           <Link href="/catalog" className="text-green-700 text-sm mt-2 inline-block hover:underline">
             Перейти в каталог
           </Link>
-          <Link href="/shopping-list" className="block text-green-700 text-sm mt-3 hover:underline">
-            Заполнить по списку покупок
-          </Link>
         </MainContainer>
       </>
     );
@@ -162,10 +159,6 @@ export default function CartPage() {
                 {selected.length} из {items.length}
               </span>
             </label>
-
-            <Link href="/shopping-list" className="block py-2.5 text-sm text-green-700 hover:underline">
-              Добавить товары по списку покупок
-            </Link>
 
             <ul className="divide-y divide-gray-100">
               {items.map((item) => {

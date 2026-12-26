@@ -4,8 +4,14 @@ import { Pencil, Trash2 } from "lucide-react";
 import Image from "next/image";
 import Button from "@/components/Button";
 import Currency from "@/components/Currency";
-import { parseVariantOptions } from "@/lib/variants";
+import { parseVariantOptions, VARIANT_ATTRIBUTES } from "@/lib/variants";
 import type { ProductRecord } from "@/types";
+
+// What tells one variant from another; the other characteristics would push the name out of the row.
+function variantValues(raw: unknown) {
+  const options = parseVariantOptions(raw);
+  return VARIANT_ATTRIBUTES.flatMap((a) => options[a] ?? []).join(", ");
+}
 
 type Props = {
   products: ProductRecord[];
@@ -30,12 +36,12 @@ export default function ProductList({ products, selectedIds, onToggle, onToggleA
         Выбрать все
       </label>
       {products.map((p) => (
-        <div key={p.id} className="flex items-center gap-3 border border-gray-200 rounded-lg p-3 hover:bg-gray-50">
+        <div key={p.id} className="flex items-start gap-3 border border-gray-200 rounded-lg p-3 hover:bg-gray-50">
           <input
             type="checkbox"
             checked={selectedIds.has(p.id)}
             onChange={() => onToggle(p.id)}
-            className="w-4 h-4 shrink-0 accent-green-600"
+            className="mt-4 w-4 h-4 shrink-0 accent-green-600"
           />
           <div className="relative w-12 h-12 shrink-0 bg-gray-100 rounded overflow-hidden">
             {(p.thumbnail_url || p.image_url) && (
@@ -49,12 +55,29 @@ export default function ProductList({ products, selectedIds, onToggle, onToggleA
               />
             )}
           </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-1.5">
-              <p className="text-sm font-medium truncate">{p.name}</p>
+          {/* On a phone the buttons share the price line, so the name and the badges have the whole width. */}
+          <div className="grid flex-1 min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3">
+            <p className="col-span-2 text-sm font-medium sm:col-span-1 sm:line-clamp-2">{p.name}</p>
+            <p className="col-start-1 text-xs text-gray-500">
+              {p.category} ·{" "}
+              <span className="whitespace-nowrap">
+                {p.price} <Currency />
+              </span>
+              {p.old_price ? ` (было ${p.old_price})` : ""} ·{" "}
+              <span className="whitespace-nowrap">продано {p.purchase_count}</span>
+            </p>
+            <div className="col-start-2 flex gap-1 sm:row-span-3 sm:row-start-1">
+              <Button variant="icon" onClick={() => onEdit(p)}>
+                <Pencil className="w-4 h-4" />
+              </Button>
+              <Button variant="icon" iconColor="danger" onClick={() => onDelete(p.id)}>
+                <Trash2 className="w-4 h-4" />
+              </Button>
+            </div>
+            <div className="col-span-2 mt-1 flex min-w-0 flex-wrap gap-1 empty:hidden sm:col-span-1">
               {p.variant_group && (
-                <span className="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-green-100 text-green-800">
-                  Варианты: {Object.values(parseVariantOptions(p.variant_options)).join(", ")}
+                <span className="rounded bg-green-100 px-1.5 py-0.5 text-[10px] font-semibold text-green-800">
+                  Варианты: {variantValues(p.variant_options)}
                 </span>
               )}
               {!p.published && (
@@ -68,18 +91,6 @@ export default function ProductList({ products, selectedIds, onToggle, onToggleA
                 </span>
               )}
             </div>
-            <p className="text-xs text-gray-500">
-              {p.category} · {p.price} <Currency />
-              {p.old_price ? ` (было ${p.old_price})` : ""} · продано {p.purchase_count}
-            </p>
-          </div>
-          <div className="flex gap-1 shrink-0">
-            <Button variant="icon" onClick={() => onEdit(p)}>
-              <Pencil className="w-4 h-4" />
-            </Button>
-            <Button variant="icon" iconColor="danger" onClick={() => onDelete(p.id)}>
-              <Trash2 className="w-4 h-4" />
-            </Button>
           </div>
         </div>
       ))}

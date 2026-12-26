@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.17"
   }
   graphql_public: {
     Tables: {
@@ -50,6 +50,7 @@ export type Database = {
           sort_order: number
           type: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           alt?: string | null
@@ -78,6 +79,7 @@ export type Database = {
           name: string
           slug: string
         }
+        ComputedFields: never
         Insert: {
           id?: number
           name: string
@@ -98,6 +100,7 @@ export type Database = {
           quantity: number | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: number
@@ -131,6 +134,7 @@ export type Database = {
           slug: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           id?: number
           image_url?: string | null
@@ -157,6 +161,31 @@ export type Database = {
           },
         ]
       }
+      faq: {
+        Row: {
+          active: boolean
+          answer: string
+          created_at: string
+          id: number
+          question: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          answer?: string
+          created_at?: string
+          id?: never
+          question: string
+        }
+        Update: {
+          active?: boolean
+          answer?: string
+          created_at?: string
+          id?: never
+          question?: string
+        }
+        Relationships: []
+      }
       favorites: {
         Row: {
           created_at: string | null
@@ -164,6 +193,7 @@ export type Database = {
           product_id: number | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: number
@@ -199,13 +229,14 @@ export type Database = {
           invoice_number: number | null
           invoice_payer: string | null
           invoiced_at: string | null
-          items: Json
+          items: NonNullable<Json>
           notified_at: string | null
           review_token: string
           status: string
           total: number
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           comment?: string | null
           created_at?: string
@@ -218,7 +249,7 @@ export type Database = {
           invoice_number?: number | null
           invoice_payer?: string | null
           invoiced_at?: string | null
-          items: Json
+          items: NonNullable<Json>
           notified_at?: string | null
           review_token?: string
           status?: string
@@ -237,7 +268,7 @@ export type Database = {
           invoice_number?: number | null
           invoice_payer?: string | null
           invoiced_at?: string | null
-          items?: Json
+          items?: NonNullable<Json>
           notified_at?: string | null
           review_token?: string
           status?: string
@@ -272,6 +303,7 @@ export type Database = {
           variant_group: string | null
           variant_options: Json | null
         }
+        ComputedFields: never
         Insert: {
           brand_id?: number | null
           category?: string | null
@@ -347,6 +379,7 @@ export type Database = {
           phone: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           id: string
@@ -370,6 +403,7 @@ export type Database = {
           key: string
           window_start: string
         }
+        ComputedFields: never
         Insert: {
           bucket: string
           hits?: number
@@ -381,27 +415,6 @@ export type Database = {
           hits?: number
           key?: string
           window_start?: string
-        }
-        Relationships: []
-      }
-      search_queries: {
-        Row: {
-          created_at: string
-          id: number
-          query: string
-          results: number
-        }
-        Insert: {
-          created_at?: string
-          id?: never
-          query: string
-          results: number
-        }
-        Update: {
-          created_at?: string
-          id?: never
-          query?: string
-          results?: number
         }
         Relationships: []
       }
@@ -417,6 +430,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           author_name?: string | null
           body?: string | null
@@ -456,6 +470,28 @@ export type Database = {
           },
         ]
       }
+      search_queries: {
+        Row: {
+          created_at: string
+          id: number
+          query: string
+          results: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: never
+          query: string
+          results: number
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          query?: string
+          results?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -468,24 +504,30 @@ export type Database = {
       issue_payment_invoice: {
         Args: { p_order_id: number; p_payer: string }
         Returns: {
-              comment: string | null
-              created_at: string
-              customer_address: string | null
-              customer_name: string | null
-              customer_phone: string | null
-              delivery_cost: number
-              delivery_type: string | null
-              id: number
-              invoice_number: number | null
-              invoice_payer: string | null
-              invoiced_at: string | null
-              items: Json
-              notified_at: string | null
-              review_token: string
-              status: string
-              total: number
-              user_id: string | null
+          comment: string | null
+          created_at: string
+          customer_address: string | null
+          customer_name: string | null
+          customer_phone: string | null
+          delivery_cost: number
+          delivery_type: string | null
+          id: number
+          invoice_number: number | null
+          invoice_payer: string | null
+          invoiced_at: string | null
+          items: NonNullable<Json>
+          notified_at: string | null
+          review_token: string
+          status: string
+          total: number
+          user_id: string | null
         }[]
+        SetofOptions: {
+          from: "*"
+          to: "orders"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       rate_limit_hit: {
         Args: {
@@ -530,7 +572,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
-      show_limit: { Args: never; Returns: number }
+      show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
     }
     Enums: {

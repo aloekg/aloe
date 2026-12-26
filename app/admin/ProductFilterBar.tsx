@@ -46,8 +46,8 @@ export default function ProductFilterBar({
   onSortChange,
 }: Props) {
   return (
-    <div className="flex flex-wrap flex-col md:flex-row items-start md:items-center gap-2 mb-4">
-      <div className="flex flex-wrap flex-col md:flex-row gap-2 flex-1">
+    <div className="mb-4 space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
         <div className="flex flex-wrap gap-1">
           {LABEL_FILTERS.map((l) => (
             <Button
@@ -81,44 +81,46 @@ export default function ProductFilterBar({
           ))}
         </div>
       </div>
-      <select
-        value={category}
-        onChange={(e) => onCategoryChange(e.target.value)}
-        className="border border-gray-500 rounded-lg px-2 py-1 text-xs text-gray-600 focus:outline-none focus:ring-2 focus:ring-green-700 hover:cursor-pointer"
-      >
-        <option value="">Все категории</option>
-        <option value="none">⚠ Без категории</option>
-        {categories.map((c) => (
-          <option key={c.id} value={c.id}>
-            {"--".repeat(c.depth) + c.name}
-          </option>
-        ))}
-      </select>
-      <select
-        value={brand}
-        onChange={(e) => onBrandChange(e.target.value)}
-        aria-label="Бренд"
-        className="border border-gray-500 rounded-lg px-2 py-1 text-xs text-gray-600 focus:outline-none focus:ring-2 focus:ring-green-700 hover:cursor-pointer"
-      >
-        <option value="">Все бренды</option>
-        <option value="none">⚠ Без бренда</option>
-        {brands.map((b) => (
-          <option key={b.id} value={b.id}>
-            {b.name}
-          </option>
-        ))}
-      </select>
-      <select
-        value={sort}
-        onChange={(e) => onSortChange(e.target.value)}
-        className="border border-gray-500 rounded-lg px-2 py-1 text-xs text-gray-600 focus:outline-none focus:ring-2 focus:ring-green-700 hover:cursor-pointer"
-      >
-        <option value="id-desc">Сначала новые</option>
-        <option value="name-asc">По алфавиту</option>
-        <option value="price-asc">Цена ↑</option>
-        <option value="price-desc">Цена ↓</option>
-        <option value="purchase-count-desc">Сначала продаваемые</option>
-      </select>
+      <div className="flex flex-wrap gap-2">
+        <select
+          value={category}
+          onChange={(e) => onCategoryChange(e.target.value)}
+          className="max-w-full border border-gray-500 rounded-lg px-2 py-1 text-xs text-gray-600 focus:outline-none focus:ring-2 focus:ring-green-700 hover:cursor-pointer"
+        >
+          <option value="">Все категории</option>
+          <option value="none">⚠ Без категории</option>
+          {categories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {"--".repeat(c.depth) + c.name}
+            </option>
+          ))}
+        </select>
+        <select
+          value={brand}
+          onChange={(e) => onBrandChange(e.target.value)}
+          aria-label="Бренд"
+          className="max-w-full border border-gray-500 rounded-lg px-2 py-1 text-xs text-gray-600 focus:outline-none focus:ring-2 focus:ring-green-700 hover:cursor-pointer"
+        >
+          <option value="">Все бренды</option>
+          <option value="none">⚠ Без бренда</option>
+          {brands.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.name}
+            </option>
+          ))}
+        </select>
+        <select
+          value={sort}
+          onChange={(e) => onSortChange(e.target.value)}
+          className="max-w-full border border-gray-500 rounded-lg px-2 py-1 text-xs text-gray-600 focus:outline-none focus:ring-2 focus:ring-green-700 hover:cursor-pointer"
+        >
+          <option value="id-desc">Сначала новые</option>
+          <option value="name-asc">По алфавиту</option>
+          <option value="price-asc">Цена ↑</option>
+          <option value="price-desc">Цена ↓</option>
+          <option value="purchase-count-desc">Сначала продаваемые</option>
+        </select>
+      </div>
     </div>
   );
 }
