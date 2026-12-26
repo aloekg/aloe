@@ -2,6 +2,7 @@ import { Heart } from "lucide-react";
 import Link from "next/link";
 import Container from "../Container";
 import DeliveryModal from "../DeliveryModal";
+import { HeaderSnow } from "../Holiday";
 import AuthButton from "./AuthButton";
 import CartIcon from "./CartIcon";
 import HeaderSearchInput from "./HeaderSearchInput";
@@ -14,9 +15,12 @@ export default function Header({ className, logoOnly = false }: { className?: st
     <header
       className={`${className ?? "hidden md:block"} ${
         // The phone variant matches MobileHeader, the header every other page shows there: 72px, gradient.
-        logoOnly ? "h-18 rounded-2xl bg-linear-to-t from-white to-green-100" : "h-16 bg-green-50 sticky top-0 z-50"
+        logoOnly
+          ? "relative h-18 rounded-2xl bg-linear-to-t from-white to-green-100"
+          : "h-16 bg-green-50 sticky top-0 z-50"
       }`}
     >
+      <HeaderSnow />
       <Container className="h-full flex items-center gap-2 md:gap-4">
         <Logo className="md:w-40 lg:w-56" withIcon />
 
