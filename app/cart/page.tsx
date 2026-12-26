@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Trash2Icon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -50,6 +50,20 @@ export default function CartPage() {
   // One confirmation for both: a single line from its own button, or every ticked line from the header.
   const [pending, setPending] = useState<{ ids: number[]; name?: string } | null>(null);
   const isClient = useIsClient();
+  // The phone's total at the end of the list, and whether it has been scrolled to.
+  const [totals, setTotals] = useState<HTMLElement | null>(null);
+  const [reached, setReached] = useState(false);
+
+  useEffect(() => {
+    if (!totals) return;
+    // The margin is the bottom menu: a button behind it is not yet on screen.
+    const observer = new IntersectionObserver(
+      ([entry]) => setReached(entry.isIntersecting || entry.boundingClientRect.top < 0),
+      { rootMargin: "0px 0px -60px 0px" },
+    );
+    observer.observe(totals);
+    return () => observer.disconnect();
+  }, [totals]);
 
   const selected = useMemo(() => selectedItems(items, excluded), [items, excluded]);
   const selectedTotal = money(selected.reduce((sum, i) => sum + i.price * i.quantity, 0));
@@ -74,6 +88,9 @@ export default function CartPage() {
           <p className="text-gray-500 text-lg">Корзина пуста</p>
           <Link href="/catalog" className="text-green-700 text-sm mt-2 inline-block hover:underline">
             Перейти в каталог
+          </Link>
+          <Link href="/shopping-list" className="block text-green-700 text-sm mt-3 hover:underline">
+            Заполнить по списку покупок
           </Link>
         </MainContainer>
       </>
@@ -130,7 +147,7 @@ export default function CartPage() {
           <Trash2Icon className="size-5" />
         </Button>
       </MobileHeader>
-      <MainContainer className="pb-56 md:pb-20">
+      <MainContainer className="pb-36 md:pb-20">
         <Title className="hidden md:block mb-6">Корзина</Title>
         <div className="md:grid md:grid-cols-[1fr_20rem] md:gap-8 md:items-start">
           <div>
@@ -145,6 +162,10 @@ export default function CartPage() {
                 {selected.length} из {items.length}
               </span>
             </label>
+
+            <Link href="/shopping-list" className="block py-2.5 text-sm text-green-700 hover:underline">
+              Добавить товары по списку покупок
+            </Link>
 
             <ul className="divide-y divide-gray-100">
               {items.map((item) => {
@@ -218,6 +239,31 @@ export default function CartPage() {
             </ul>
           </div>
 
+          <section ref={setTotals} aria-label="Итого" className="md:hidden mt-4 border-t border-gray-200 pt-4">
+            <Button
+              variant="primary"
+              size="lg"
+              onClick={() => router.push("/checkout")}
+              disabled={!canCheckout}
+              className="w-full py-3"
+            >
+              Перейти к оформлению
+            </Button>
+            <p className="mt-2 text-sm text-gray-500">{hint ?? "Способ доставки выбирается при оформлении заказа"}</p>
+            <div className="mt-5 flex items-baseline justify-between gap-3">
+              <h2 className="text-xl font-bold">Ваша корзина</h2>
+              <span className="text-sm text-gray-500">
+                {selectedCount} {goodsPlural(selectedCount)}
+              </span>
+            </div>
+            <div className="mt-3 flex items-baseline justify-between gap-3 border-t border-gray-200 pt-3 text-lg font-bold">
+              <span>Общая стоимость</span>
+              <span className="whitespace-nowrap">
+                {selectedTotal} <Currency />
+              </span>
+            </div>
+          </section>
+
           <aside className="hidden md:flex md:sticky md:top-45 flex-col gap-4 rounded-2xl border border-gray-200 p-5">
             {summary}
             {hint && <p className="text-sm text-gray-500">{hint}</p>}
@@ -235,18 +281,16 @@ export default function CartPage() {
         </div>
       </MainContainer>
 
-      {/* Above MobileBottomNav, which is ~80px with the safe area. */}
-      <div className="md:hidden fixed left-0 right-0 bottom-20 z-30 px-4">
-        {hint && (
-          <p className="mb-2 w-fit rounded-lg bg-gray-200/95 px-3 py-1 text-xs text-gray-700 backdrop-blur-xs">
-            {hint}
-          </p>
-        )}
-        <div className="flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-2.5 shadow-[0_-2px_16px_rgba(0,0,0,0.08)]">
-          {summary}
-          {checkout}
+      {/* One white block with the menu below it, until the total at the end of the list is reached. */}
+      {!reached && (
+        <div className="md:hidden fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-41 border-t border-gray-200 bg-white px-4 py-2">
+          {hint && <p className="mb-1 text-xs text-gray-500">{hint}</p>}
+          <div className="flex items-center justify-between gap-3">
+            {summary}
+            {checkout}
+          </div>
         </div>
-      </div>
+      )}
 
       {pending && (
         <Sheet
