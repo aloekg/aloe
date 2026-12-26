@@ -18,6 +18,8 @@ import {
   validateOrderItems,
   type OrderItemInput,
 } from "@/lib/order-pricing";
+import { paymentLines, sellerFromEnv } from "@/lib/payment-invoice";
+import { generatePaymentInvoicePdf } from "@/lib/payment-invoice-pdf";
 import { buildRepeatLines, isSamePhone, type RepeatDraft, type RepeatOrderInput } from "@/lib/repeat-order";
 import { REVIEW_STATUS } from "@/lib/reviews";
 import { adminRole } from "@/lib/roles";
@@ -252,6 +254,63 @@ export async function downloadInvoice(orderId: number): Promise<{ ok: true; base
   });
 
   return { ok: true, base64: pdf.toString("base64") };
+}
+
+// The payer typed for this order, or the one used last time for the same phone.
+export async function getPaymentInvoiceDraft(
+  orderId: number,
+): Promise<{ ok: true; number: number | null; payer: string; total: number } | { ok: false; error: string }> {
+  await assertAdmin();
+  const db = adminDb();
+  const { data: order, error } = await db
+    .from("orders")
+    .select("invoice_number, invoice_payer, customer_phone, total")
+    .eq("id", orderId)
+    .maybeSingle();
+  if (error || !order) return { ok: false, error: "Заказ не найден" };
+
+  let payer = order.invoice_payer ?? "";
+  if (!payer) {
+    const { data: earlier } = await db
+      .from("orders")
+      .select("invoice_payer, customer_phone")
+      .not("invoice_payer", "is", null)
+      .order("invoiced_at", { ascending: false })
+      .limit(500);
+    payer = earlier?.find((o) => isSamePhone(o.customer_phone, order.customer_phone))?.invoice_payer ?? "";
+  }
+  return { ok: true, number: order.invoice_number, payer, total: order.total };
+}
+
+export async function createPaymentInvoice(
+  orderId: number,
+  payerInput: string,
+): Promise<{ ok: true; number: number; base64: string } | { ok: false; error: string }> {
+  await assertAdmin();
+  const payer = normalizeText(payerInput, CONTACT_LIMITS.name);
+  if (!payer) return { ok: false, error: "Укажите, кому выставить счет" };
+
+  // Checked before issuing, so a missing setting does not burn a number.
+  const seller = sellerFromEnv(process.env);
+  if (!seller) return { ok: false, error: "Не заданы реквизиты продавца (переменные INVOICE_SELLER_*)" };
+
+  const { data, error } = await adminDb().rpc("issue_payment_invoice", { p_order_id: orderId, p_payer: payer });
+  if (error) {
+    console.error(`[payment-invoice] order ${orderId}: ${error.message}`);
+    return { ok: false, error: "Не удалось выписать счет" };
+  }
+  const order = data?.[0];
+  if (!order?.invoice_number || !order.invoiced_at) return { ok: false, error: "Заказ не найден" };
+
+  const pdf = await generatePaymentInvoicePdf({
+    number: order.invoice_number,
+    date: new Date(order.invoiced_at),
+    seller,
+    payer,
+    ...paymentLines(order.items as InvoiceItem[], order.delivery_cost),
+  });
+  revalidatePath("/admin/orders");
+  return { ok: true, number: order.invoice_number, base64: pdf.toString("base64") };
 }
 
 export async function resendOrderNotification(orderId: number): Promise<{ ok: true } | { ok: false; error: string }> {

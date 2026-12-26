@@ -4,7 +4,6 @@ import { useState, useSyncExternalStore } from "react";
 import { Share2 } from "lucide-react";
 import Button from "@/components/Button";
 import { useToast } from "@/store/toast";
-import { fetchInvoiceFile } from "./invoice-file";
 
 // canShare is true on macOS too, whose sheet has no WhatsApp; a coarse pointer rules desktops out.
 const TOUCH_INPUT = "(pointer: coarse)";
@@ -30,7 +29,13 @@ function canShareHere(): boolean {
   return canShareFiles() && window.matchMedia(TOUCH_INPUT).matches;
 }
 
-export default function ShareInvoiceButton({ orderId, revision }: { orderId: number; revision: string }) {
+type Props = {
+  revision: string;
+  load: () => Promise<File | null>;
+  label: string;
+};
+
+export default function ShareInvoiceButton({ revision, load, label }: Props) {
   const supported = useSyncExternalStore(subscribeToPointer, canShareHere, () => false);
   const [held, setHeld] = useState<{ revision: string; file: File } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -56,10 +61,10 @@ export default function ShareInvoiceButton({ orderId, revision }: { orderId: num
     }
 
     setBusy(true);
-    const pdf = await fetchInvoiceFile(orderId);
+    const pdf = await load();
     setBusy(false);
     if (!pdf) {
-      show("Не удалось собрать накладную", "error");
+      show("Не удалось собрать файл", "error");
       return;
     }
 
@@ -75,7 +80,7 @@ export default function ShareInvoiceButton({ orderId, revision }: { orderId: num
       disabled={busy}
       className="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700"
     >
-      <Share2 className="w-3.5 h-3.5" /> {busy ? "Готовим..." : "Поделиться накладной"}
+      <Share2 className="w-3.5 h-3.5" /> {busy ? "Готовим..." : label}
     </Button>
   );
 }

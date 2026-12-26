@@ -18,15 +18,19 @@ const product = (id: number, price: number | null) => ({
 });
 
 describe("buildRepeatLines", () => {
-  it("takes the current price, name and thumbnail, remembering a changed price", () => {
+  it("keeps the previous price with the current name and thumbnail, noting the catalogue's", () => {
     const { items } = buildRepeatLines([line(1, 100, 2)], [product(1, 120)]);
     expect(items).toEqual([
-      { id: 1, name: "Новое имя 1", price: 120, quantity: 2, image_url: "https://x/thumb.webp", previousPrice: 100 },
+      { id: 1, name: "Новое имя 1", price: 100, quantity: 2, image_url: "https://x/thumb.webp", currentPrice: 120 },
     ]);
   });
 
   it("does not flag an unchanged price", () => {
-    expect(buildRepeatLines([line(1, 100)], [product(1, 100)]).items[0].previousPrice).toBeUndefined();
+    expect(buildRepeatLines([line(1, 100)], [product(1, 100)]).items[0].currentPrice).toBeUndefined();
+  });
+
+  it("takes the catalogue price when the old line had none", () => {
+    expect(buildRepeatLines([line(1, 0)], [product(1, 120)]).items[0].price).toBe(120);
   });
 
   it("lists what cannot be sold now instead of adding it", () => {
