@@ -1,6 +1,7 @@
 import { isCustomOrderItem, MAX_QUANTITY, type OrderItemInput, type PricedProduct } from "@/lib/order-pricing";
 
-export type RepeatLine = OrderItemInput & { previousPrice?: number };
+// `price` is what the previous order charged; `currentPrice` is set when the catalogue now asks otherwise.
+export type RepeatLine = OrderItemInput & { currentPrice?: number };
 
 export type RepeatDraft = {
   name: string;
@@ -41,18 +42,20 @@ export function buildRepeatLines(
     }
 
     const product = byId.get(line.id);
-    const price = Number(product?.price ?? 0);
-    if (!product || !(price > 0)) {
+    const current = Number(product?.price ?? 0);
+    if (!product || !(current > 0)) {
       unavailable.push(line.name);
       continue;
     }
+    // Corporate customers' prices are typed into the order by hand, so they carry over.
+    const price = line.price != null && line.price > 0 ? line.price : current;
     items.push({
       id: line.id,
       name: String(product.name),
       price,
       quantity,
       image_url: product.thumbnail_url || product.image_url || "",
-      ...(line.price != null && line.price !== price && { previousPrice: line.price }),
+      ...(price !== current && { currentPrice: current }),
     });
   }
 

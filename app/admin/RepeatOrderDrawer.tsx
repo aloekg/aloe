@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Button from "@/components/Button";
 import Currency from "@/components/Currency";
 import { DELIVERY_OPTIONS } from "@/lib/constants";
 import { money, parsePriceInput, priceOrder } from "@/lib/order-pricing";
@@ -46,6 +47,11 @@ export default function RepeatOrderDrawer({ orderId, onClose, onCreated }: Props
         setContact({ name, phone, address, comment: "" });
         setItems(result.draft.items.map(toDraft));
         if (DELIVERY_OPTIONS.some((o) => o.id === deliveryType)) setType(deliveryType!);
+        const { previousManualCost } = result.draft;
+        if (previousManualCost != null) {
+          setManual(true);
+          setCost(String(previousManualCost));
+        }
       })
       .catch(() => {
         if (!cancelled) setError("Не удалось загрузить заказ");
@@ -58,6 +64,18 @@ export default function RepeatOrderDrawer({ orderId, onClose, onCreated }: Props
   const itemsTotal = draftsTotal(items);
   const override = manual ? parsePriceInput(cost) : null;
   const { total } = priceOrder([{ price: itemsTotal, quantity: 1 }], type, override);
+
+  // Lines still on the previous order's price, and lines already moved to the catalogue's.
+  const outdated = items.filter((i) => i.currentPrice != null && parsePriceInput(i.price) !== i.currentPrice);
+  const updated = items.filter((i) => i.currentPrice != null && parsePriceInput(i.price) === i.currentPrice);
+
+  function updatePrices() {
+    setItems((prev) => prev.map((i) => (i.currentPrice == null ? i : { ...i, price: String(i.currentPrice) })));
+  }
+
+  function restorePrices() {
+    setItems((prev) => prev.map((i) => (i.previousPrice == null ? i : { ...i, price: String(i.previousPrice) })));
+  }
 
   function fail(message: string) {
     // Toasted too: the drawer prints it at the top, out of sight under a long basket.
@@ -135,6 +153,29 @@ export default function RepeatOrderDrawer({ orderId, onClose, onCreated }: Props
           )}
 
           <div className="space-y-3">
+            <p className="text-xs text-gray-500">Цены взяты из прошлого заказа.</p>
+            {(outdated.length > 0 || updated.length > 0) && (
+              <div className="flex flex-wrap gap-2">
+                {outdated.length > 0 && (
+                  <Button
+                    type="button"
+                    onClick={updatePrices}
+                    className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
+                  >
+                    Актуализировать цены ({outdated.length})
+                  </Button>
+                )}
+                {updated.length > 0 && (
+                  <Button
+                    type="button"
+                    onClick={restorePrices}
+                    className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
+                  >
+                    Вернуть прежние цены
+                  </Button>
+                )}
+              </div>
+            )}
             <OrderLinesFields items={items} onChange={setItems} />
           </div>
 

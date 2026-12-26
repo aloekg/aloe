@@ -25,7 +25,9 @@ export type Draft = {
   price: string;
   quantity: string;
   image_url: string | null;
+  // Set on a repeated order, where the previous price and the catalogue's differ.
   previousPrice?: number;
+  currentPrice?: number;
 };
 
 export const toDraft = (item: {
@@ -34,14 +36,14 @@ export const toDraft = (item: {
   price: number | null;
   image_url: string | null;
   quantity: number;
-  previousPrice?: number;
+  currentPrice?: number;
 }): Draft => ({
   id: item.id,
   name: item.name,
   price: String(item.price ?? ""),
   quantity: String(item.quantity),
   image_url: item.image_url,
-  previousPrice: item.previousPrice,
+  ...(item.currentPrice != null && { previousPrice: item.price ?? undefined, currentPrice: item.currentPrice }),
 });
 
 export function draftsTotal(items: Draft[]): number {
@@ -133,9 +135,14 @@ export default function OrderLinesFields({ items, onChange }: Props) {
           return (
             <div key={item.id} className="rounded-lg border border-gray-200 p-2 space-y-2">
               {custom && <p className="text-xs text-amber-700">Свой товар — не из каталога</p>}
-              {item.previousPrice != null && (
+              {item.currentPrice != null && price !== item.currentPrice && (
                 <p className="text-xs text-amber-700">
-                  Цена изменилась, было {item.previousPrice} <Currency />
+                  В каталоге сейчас {item.currentPrice} <Currency />
+                </p>
+              )}
+              {item.currentPrice != null && price === item.currentPrice && (
+                <p className="text-xs text-amber-700">
+                  Цена обновлена, было {item.previousPrice} <Currency />
                 </p>
               )}
               <div className="flex items-center gap-2">
