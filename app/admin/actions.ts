@@ -3,6 +3,7 @@
 import { revalidatePath, updateTag } from "next/cache";
 import { after } from "next/server";
 import sharp from "sharp";
+import { FAQ_LIMITS, MAX_FAQ, type FaqInput } from "@/lib/assistant";
 import { productTag, touchesListings, variantTag } from "@/lib/cache-tags";
 import { LABEL_MAP, ORDER_STATUS, purchaseCountDelta } from "@/lib/constants";
 import { generateInvoicePdf, type InvoiceItem } from "@/lib/invoice";
@@ -20,6 +21,8 @@ import {
 } from "@/lib/order-pricing";
 import { paymentLines, sellerFromEnv } from "@/lib/payment-invoice";
 import { generatePaymentInvoicePdf } from "@/lib/payment-invoice-pdf";
+import { MAX_EXTRA_PHOTOS, type ProductDraft } from "@/lib/product-draft";
+import { draftProduct } from "@/lib/product-draft-ai";
 import { buildRepeatLines, isSamePhone, type RepeatDraft, type RepeatOrderInput } from "@/lib/repeat-order";
 import { REVIEW_STATUS } from "@/lib/reviews";
 import { adminRole } from "@/lib/roles";
@@ -919,6 +922,86 @@ export async function deleteBrand(id: number): Promise<{ ok: true } | { ok: fals
   if (error) return { ok: false, error: error.message };
   updateTag("brands");
   updateTag("products");
+  return { ok: true };
+}
+
+export async function generateProductDraft(
+  form: FormData,
+): Promise<{ ok: true; draft: ProductDraft } | { ok: false; error: string }> {
+  await assertAdmin();
+  if (!process.env.ANTHROPIC_API_KEY) return { ok: false, error: "ИИ пока не подключен" };
+
+  const photos: Parameters<typeof draftProduct>[0] = [];
+  // Fetched by Anthropic, not by this server; only pictures out of a storage bucket.
+  const imageUrl = String(form.get("imageUrl") ?? "");
+  if (/^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\//.test(imageUrl)) {
+    photos.push({ type: "url", url: imageUrl });
+  }
+  for (const file of form.getAll("photo").slice(0, MAX_EXTRA_PHOTOS)) {
+    const read = new FormData();
+    read.set("photo", file);
+    const result = await readForm(read);
+    if ("error" in result) return { ok: false, error: result.error };
+    const { photo } = result.input;
+    if (photo) photos.push({ type: "base64", media_type: photo.mediaType, data: photo.data });
+  }
+  if (photos.length === 0) return { ok: false, error: "Сначала добавьте фото товара" };
+
+  const db = adminDb();
+  const [brands, categories] = await Promise.all([
+    db.from("brands").select("id, name"),
+    db.from("categories").select("id, name, parent_id"),
+  ]);
+  const all = categories.data ?? [];
+  const path = (c: (typeof all)[number]): string => {
+    const parent = all.find((p) => p.id === c.parent_id);
+    return parent ? `${path(parent)} / ${c.name}` : c.name;
+  };
+  // As the product editor offers them: leaves below the top level.
+  const leaves = all.filter((c) => c.parent_id && !all.some((child) => child.parent_id === c.id));
+
+  try {
+    const draft = await draftProduct(photos, {
+      name: String(form.get("name") ?? "").slice(0, 200),
+      brands: brands.data ?? [],
+      categories: leaves.map((c) => ({ id: c.id, path: path(c) })),
+    });
+    return { ok: true, draft };
+  } catch (e) {
+    console.error("[product-draft]", e);
+    return { ok: false, error: "Не получилось разобрать фото, попробуйте еще раз" };
+  }
+}
+
+export async function saveFaq(data: FaqInput): Promise<{ ok: true; id: number } | { ok: false; error: string }> {
+  await assertAdmin();
+  const fields = {
+    question: String(data.question).trim().slice(0, FAQ_LIMITS.question),
+    answer: String(data.answer).trim().slice(0, FAQ_LIMITS.answer),
+    active: data.active === true,
+  };
+  if (!fields.question) return { ok: false, error: "Напишите вопрос" };
+
+  const db = adminDb();
+  if (data.id) {
+    const { error } = await db.from("faq").update(fields).eq("id", data.id);
+    if (error) return { ok: false, error: error.message };
+    revalidatePath("/admin/faq");
+    return { ok: true, id: data.id };
+  }
+  const { count } = await db.from("faq").select("id", { count: "exact", head: true });
+  if ((count ?? 0) >= MAX_FAQ) return { ok: false, error: `Не больше ${MAX_FAQ} вопросов` };
+  const { data: row, error } = await db.from("faq").insert(fields).select("id").single();
+  if (error) return { ok: false, error: error.message };
+  revalidatePath("/admin/faq");
+  return { ok: true, id: row.id };
+}
+
+export async function deleteFaq(id: number): Promise<{ ok: true } | { ok: false; error: string }> {
+  await assertAdmin();
+  const { error } = await adminDb().from("faq").delete().eq("id", id);
+  if (error) return { ok: false, error: error.message };
+  revalidatePath("/admin/faq");
   return { ok: true };
 }
 

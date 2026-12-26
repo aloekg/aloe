@@ -33,6 +33,8 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/catalog", has: [{ type: "query", key: "q" }], destination: "/search", permanent: false },
+      // The page was live for a day: the list now goes to the assistant.
+      { source: "/shopping-list", destination: "/catalog", permanent: false },
       ...Object.entries(LEGACY_PERMANENT).map(([source, destination]) => ({ source, destination, statusCode: 301 })),
       ...Object.entries(LEGACY_FALLBACK).map(([source, destination]) => ({ source, destination, statusCode: 302 })),
     ];

@@ -44,7 +44,6 @@
 /brands/[brand]             # Brand product listing (infinite scroll)
 /search                     # Search results with filters
 /cart                       # Shopping cart
-/shopping-list              # Корзина по списку покупок (текст или фото), см. «Shopping list to cart»
 /checkout                   # Order form
 /checkout/success           # Order confirmation
 /profile                    # User profile, orders, favorites (auth required)
@@ -66,6 +65,7 @@
 /admin/brands               # Brand management
 /admin/reviews              # Модерация отзывов (pending / approved / rejected)
 /admin/banners              # Banner carousel management (desktop/mobile tabs)
+/admin/faq                  # Ответы на частые вопросы, их читает помощник
 /admin/users                # Accounts list; grant/revoke the admin role (role: superadmin only)
 
 /catalog/product/view/[...path]  # route.ts — 301s old JoomShopping product URLs to /product/[id]
@@ -598,7 +598,7 @@ SMTP_HOST                       # mail.aloe.kg — order notifications to the ad
 SMTP_PORT
 SMTP_USER
 SMTP_PASS
-ANTHROPIC_API_KEY               # server-only, Claude API for the shopping list; prepaid credits
+ANTHROPIC_API_KEY               # server-only, Claude API: assistant, shopping list, photo search; prepaid
 ADMIN_NOTIFICATION_EMAIL        # recipient; unset → notifications are skipped, not failed.
                                 # On staging and locally this MUST be a test inbox — it is the
                                 # owner's real address on production.
@@ -853,26 +853,48 @@ editable in the product drawer and filled for the rest by `scripts/generate-sear
 the per-category and per-brand dictionaries in `scripts/data/search-keywords.mjs` — it touches only
 products that have none unless `--overwrite`. Run it after adding products.
 
-**Shopping list to cart** (`/shopping-list`, and «Вставить список» in the admin order editor and
+**Shopping list to cart** (the assistant chat, and «Вставить список» in the admin order editor and
 «Повторить»). A list typed or photographed goes through three steps in `lib/shopping-list-match.ts`:
 Claude Haiku 5.5 reads it into lines with up to three search queries each (`lib/shopping-list-ai.ts`,
 structured output), `searchCandidates()` looks them up among published products, and the model picks
 from those candidates only — `applyChoices()` drops any id that was not found for that line, so a
 product cannot be invented. A signed-in customer's earlier purchases win when a line names no brand,
 otherwise the most ordered. The customer checks every line before it reaches the cart. The list is
-never shown back as an answer, so there is nothing to chat with. Every call is paid for, so the public
-action is limited to 5 per 10 minutes per address and 300 a day for the shop, and those limits fail
-**closed**, unlike the others. A photo is shrunk to 1568px in the browser. The text and photo are sent
-to Anthropic, which the page says. Without `ANTHROPIC_API_KEY` the feature answers that it is not
-connected.
-Entry points: on a phone only the card atop `/catalog` and a link in the cart (the bottom bar is Главная,
-Каталог, Избранное, Корзина, Профиль); a floating button from `md` that opens a widget over the current page (`ShoppingListButton` and
-`ShoppingListPanel`, loaded on first press).
+never shown back as an answer. The text and photo are sent to Anthropic, which the chat says. A photo
+is shrunk to 1568px in the browser. Without `ANTHROPIC_API_KEY` the feature answers that it is not
+connected. It has no page of its own: the list goes to the assistant.
+
+**Shop assistant** (`components/AssistantWidget.tsx`): a floating button on every page (a sparkles icon
+above the bottom bar on a phone, labelled «Помощник» from `md`); a bottom sheet on a phone, a panel in
+the corner from `md`, loaded on first press. One conversation takes both questions and shopping lists:
+a typed list is recognised by the model (`shopping_list` in its reply) and goes to `matchList`, a photo
+goes to `sendAssistantPhoto`, which reads it as a list and, when no line is found, searches for the
+photographed product. The lines are checked inside the chat (`MatchedList`). The feature is new to
+customers, so an empty chat lists what it can do, with examples to press (`ABILITIES`). It is
+hidden on the cart, checkout, auth and admin, and on a phone on product pages,
+whose own bar is there. The chat (`askAssistant` → `lib/assistant-ai.ts`, Claude Haiku 5.5) searches
+and reads published products through two tools and answers about ordering from `shopFacts()`
+(`lib/assistant.ts`), whose wording follows `DeliveryContent` — change both together. Its product
+cards are only ids the tools returned (`shownIds()`), and a «Написать в WhatsApp» button appears when
+it says a person is needed. The conversation lives in the browser and is stored nowhere, so it arrives
+untrusted: `cleanTurns()` cuts it to the last 12 turns. The shop writes its own answers in
+`/admin/faq` (table `faq`, service role only, at most 60); the active ones that have an answer are read on every question (the questions were seeded blank),
+so an edit applies at once. Delivery tariffs still come from `shopFacts()`. 20 questions per 10 minutes per address and
+500 a day for the shop, failing closed; neither applies under `next dev`. The rules are tested in
+`tests/assistant.test.ts`.
+
+**Drafting a product from photos.** «Сгенерировать ИИ» in the product drawer (`AiFillButton` →
+`generateProductDraft`, `lib/product-draft-ai.ts`) sends the product's photo, and up to three of its
+label that are not stored, and gets back the name, description, characteristics, category, brand and
+search words. The model may state only what the packaging shows. The description is assembled in code
+(`buildDescription`, `tests/product-draft.test.ts`) so it keeps the catalogue's headings; a brand is
+only matched against existing ones. Fields the admin has filled stay, and nothing is saved until
+«Сохранить».
 
 **Search by photo.** Every search field (`SearchInput`) ends in a camera: the customer photographs a
 product they have, `findByPhoto()` names it, searches for it and lets the model say which candidate is
 that very product (`exact`) and which could stand in (`similar`). Nothing reaches the cart by itself.
-Ten per 10 minutes per address, under the same daily cap as the lists. Neither limit applies under
+Ten per 10 minutes per address, under the same daily cap as the chat. Neither limit applies under
 `next dev`.
 
 **Phone layout of the bottom edge.** `MobileBottomNav` is an opaque full-width bar (Главная, Каталог,
@@ -1131,7 +1153,7 @@ reclaim its own address. The same reasoning applies to an unpublished product in
 **The proxy runs only where a session is read.** `proxy.ts` refreshes the Supabase cookie, and its
 matcher lists exactly the routes whose server code calls `createClient()` from
 `lib/supabase-server.ts` — `/admin`, `/auth`, `/checkout`, `/favorites`, `/order`, `/profile`,
-`/review`, `/shopping-list`. Everything else is either prerendered or reads nothing from the session, and the browser
+`/review`. Everything else is either prerendered or reads nothing from the session, and the browser
 client refreshes its own token; on Vercel the proxy runs _before_ the CDN cache is consulted, so
 matching the whole storefront made every ISR hit and every RSC prefetch a function invocation for
 nothing. A new route that reads the session has to be added to that list (`lib/auth.ts` says so).

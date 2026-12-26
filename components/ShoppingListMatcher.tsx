@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { Camera, Trash2, X } from "lucide-react";
 import Image from "next/image";
-import { MAX_LIST_CHARS, type ListProduct, type MatchResult } from "@/lib/shopping-list";
+import { MAX_LIST_CHARS, type ListProduct, type MatchedLine, type MatchResult } from "@/lib/shopping-list";
 import { shrinkPhoto } from "@/lib/shrink-photo";
 import Button from "./Button";
 import Currency from "./Currency";
@@ -17,13 +17,12 @@ type Props = {
   confirmLabel: string;
 };
 
-type Row = { key: number; text: string; quantity: number; picked: number; products: ListProduct[] };
+type Row = MatchedLine & { key: number; picked: number };
 
 export default function ShoppingListMatcher({ match, onConfirm, confirmLabel }: Props) {
   const [text, setText] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
-  const [rows, setRows] = useState<Row[] | null>(null);
-  const [open, setOpen] = useState<number | null>(null);
+  const [lines, setLines] = useState<MatchedLine[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -36,10 +35,8 @@ export default function ShoppingListMatcher({ match, onConfirm, confirmLabel }: 
       form.set("text", text);
       if (photo) form.set("photo", await shrinkPhoto(photo));
       const result = await match(form);
-      if (result.ok) {
-        setRows(result.lines.map((l, key) => ({ ...l, key, picked: l.products[0]?.id ?? 0 })));
-        setOpen(null);
-      } else setError(result.error);
+      if (result.ok) setLines(result.lines);
+      else setError(result.error);
     } catch (e) {
       console.error("[shopping-list]", e);
       setError("Не получилось разобрать список, попробуйте еще раз");
@@ -48,7 +45,7 @@ export default function ShoppingListMatcher({ match, onConfirm, confirmLabel }: 
     }
   }
 
-  if (!rows) {
+  if (!lines) {
     return (
       <div className="space-y-3">
         <textarea
@@ -107,12 +104,22 @@ export default function ShoppingListMatcher({ match, onConfirm, confirmLabel }: 
     );
   }
 
+  return <MatchedList lines={lines} confirmLabel={confirmLabel} onConfirm={onConfirm} onEdit={() => setLines(null)} />;
+}
+
+type ListProps = Pick<Props, "onConfirm" | "confirmLabel"> & { lines: MatchedLine[]; onEdit?: () => void };
+
+/** What was found for each line, to check and correct before it is taken. */
+export function MatchedList({ lines, confirmLabel, onConfirm, onEdit }: ListProps) {
+  const [rows, setRows] = useState<Row[]>(() => lines.map((l, key) => ({ ...l, key, picked: l.products[0]?.id ?? 0 })));
+  const [open, setOpen] = useState<number | null>(null);
+
   const found = rows.filter((r) => r.products.length > 0);
   const missing = rows.filter((r) => r.products.length === 0).map((r) => r.text);
   const picked = found.map((r) => ({ ...r.products.find((p) => p.id === r.picked)!, quantity: r.quantity }));
   const total = picked.reduce((sum, p) => sum + p.price * p.quantity, 0);
   const update = (key: number, patch: Partial<Row>) =>
-    setRows((prev) => prev!.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+    setRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
 
   return (
     <div className="space-y-3">
@@ -131,7 +138,7 @@ export default function ShoppingListMatcher({ match, onConfirm, confirmLabel }: 
               </div>
               <Button
                 type="button"
-                onClick={() => setRows((prev) => prev!.filter((r) => r.key !== row.key))}
+                onClick={() => setRows((prev) => prev.filter((r) => r.key !== row.key))}
                 aria-label={`Убрать ${product.name}`}
                 className="text-red-400 hover:text-red-600"
               >
@@ -209,9 +216,11 @@ export default function ShoppingListMatcher({ match, onConfirm, confirmLabel }: 
       >
         {confirmLabel} · {Math.round(total * 100) / 100} <Currency />
       </Button>
-      <Button type="button" variant="secondary" size="lg" onClick={() => setRows(null)} className="w-full">
-        Изменить список
-      </Button>
+      {onEdit && (
+        <Button type="button" variant="secondary" size="lg" onClick={onEdit} className="w-full">
+          Изменить список
+        </Button>
+      )}
     </div>
   );
 }
