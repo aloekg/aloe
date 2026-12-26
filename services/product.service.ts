@@ -2,7 +2,8 @@ import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 import { loadAllPages, strict } from "@/lib/db";
 import type { SortValue } from "@/lib/page-params";
 import { searchPhrase, searchTerms } from "@/lib/search-terms";
-import { parseVariantOptions, type Variant } from "@/lib/variants";
+import { takeInTurns } from "@/lib/shopping-list";
+import { cartName, parseVariantOptions, type Variant } from "@/lib/variants";
 import type { ProductListItem, ProductListRow } from "@/types";
 import { withBrandName } from "@/types";
 import type { Database } from "@/types/database";
@@ -293,6 +294,30 @@ export async function searchProductsAutocomplete(supabase: SupabaseClient<Databa
   if (!error && data?.length === 0) ({ data, error } = await find(true));
   if (error) console.error(`[autocomplete] ${error.message}`);
   return data ?? [];
+}
+
+// Candidates for one line of a shopping list or one photographed product, shared out between the queries.
+export async function searchCandidates(supabase: SupabaseClient<Database>, queries: string[], limit: number) {
+  const found = await Promise.all(
+    queries.map(async (query) => {
+      const args = await resolveSearch(supabase, query);
+      if (args.terms.length === 0) return [];
+      const { data, error } = await supabase
+        .rpc("search_products", args)
+        .select("id, name, price, image_url, thumbnail_url, variant_options, purchase_count")
+        .eq("published", true)
+        .limit(limit);
+      if (error) console.error(`[candidates] ${error.message}`);
+      return data ?? [];
+    }),
+  );
+  return takeInTurns(found, limit).map((p) => ({
+    id: p.id,
+    name: cartName(p.name, p.variant_options),
+    price: p.price,
+    image_url: p.thumbnail_url || p.image_url,
+    purchase_count: p.purchase_count,
+  }));
 }
 
 export async function getAdminProducts(

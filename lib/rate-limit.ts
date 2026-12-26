@@ -2,12 +2,18 @@ import "server-only";
 import { headers } from "next/headers";
 import { createAdminClient } from "@/lib/supabase-admin";
 
-// Fails open on purpose: a limiter error must not block a real order.
+// Fails open on purpose: a limiter error must not block a real order. `failClosed` is for what costs money.
+// `key` replaces the caller's address, for a limit shared by everyone.
 export async function rateLimit(
   bucket: string,
-  { limit, windowSeconds }: { limit: number; windowSeconds: number },
+  {
+    limit,
+    windowSeconds,
+    key: sharedKey,
+    failClosed = false,
+  }: { limit: number; windowSeconds: number; key?: string; failClosed?: boolean },
 ): Promise<{ allowed: boolean }> {
-  const key = await clientKey();
+  const key = sharedKey ?? (await clientKey());
 
   try {
     const { data, error } = await createAdminClient().rpc("rate_limit_hit", {
@@ -18,14 +24,14 @@ export async function rateLimit(
     });
 
     if (error) {
-      console.error(`[rate-limit] ${bucket} check failed, allowing through: ${error.message}`);
-      return { allowed: true };
+      console.error(`[rate-limit] ${bucket} check failed: ${error.message}`);
+      return { allowed: !failClosed };
     }
     if (data === false) console.warn(`[rate-limit] ${bucket} exceeded for ${key}`);
     return { allowed: data !== false };
   } catch (err) {
-    console.error(`[rate-limit] ${bucket} check threw, allowing through`, err);
-    return { allowed: true };
+    console.error(`[rate-limit] ${bucket} check threw`, err);
+    return { allowed: !failClosed };
   }
 }
 

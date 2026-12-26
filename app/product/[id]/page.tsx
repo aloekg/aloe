@@ -243,7 +243,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
         </div>
       </div>
 
-      <div className="md:hidden fixed inset-x-0 bottom-18 z-30 bg-white border-t border-gray-200 px-4 py-3 shadow-[0_-4px_12px_rgba(0,0,0,0.08)]">
+      <div className="md:hidden fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-41 bg-white border-t border-gray-200 px-4 py-2">
         <div className="flex items-center gap-3">
           <div className="flex flex-col leading-tight shrink-0">
             <span className="text-lg font-bold whitespace-nowrap">

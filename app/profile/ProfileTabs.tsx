@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Button from "@/components/Button";
@@ -132,21 +133,33 @@ export default function ProfileTabs({
                         <span className={`text-xs px-2 py-1 rounded-full font-medium ${s.cls}`}>{s.label}</span>
                       </div>
 
-                      <ul className="text-sm text-gray-600 mb-3 flex flex-col gap-1">
+                      <ul className="mb-3 divide-y divide-gray-100">
                         {order.items.map((item, i) => (
-                          <li key={i} className="flex justify-between">
-                            <span>
-                              {item.name} × {item.quantity}
-                            </span>
-                            <span>
-                              {((item.price ?? 0) * item.quantity).toLocaleString("ru-RU")} <Currency />
-                            </span>
+                          <li key={i} className="flex gap-3 py-2">
+                            {/* A line the shop typed in has no picture: the space keeps the names aligned. */}
+                            <div className="relative size-12 shrink-0 overflow-hidden rounded-lg bg-gray-50">
+                              {item.image_url && (
+                                <Image src={item.image_url} alt="" fill sizes="48px" className="object-contain" />
+                              )}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-sm text-gray-700 break-words">{item.name}</p>
+                              <p className="mt-0.5 flex justify-between gap-3 text-sm">
+                                <span className="text-gray-500">{item.quantity} шт</span>
+                                <span className="font-medium whitespace-nowrap">
+                                  {((item.price ?? 0) * item.quantity).toLocaleString("ru-RU")} <Currency />
+                                </span>
+                              </p>
+                            </div>
                           </li>
                         ))}
+                      </ul>
+
+                      <dl className="space-y-1 border-t border-gray-300 pt-3 text-sm">
                         {order.delivery_type && (
-                          <li className="flex justify-between text-gray-500">
-                            <span>Доставка</span>
-                            <span>
+                          <div className="flex justify-between gap-3 text-gray-500">
+                            <dt>Доставка</dt>
+                            <dd className="text-right">
                               {order.delivery_cost > 0 ? (
                                 <>
                                   {order.delivery_cost.toLocaleString("ru-RU")} <Currency />
@@ -154,32 +167,29 @@ export default function ProfileTabs({
                               ) : (
                                 deliveryFreeNote(order.delivery_type)
                               )}
-                            </span>
-                          </li>
+                            </dd>
+                          </div>
                         )}
-                      </ul>
+                        <div className="flex justify-between gap-3 text-base font-semibold">
+                          <dt>Итого</dt>
+                          <dd className="whitespace-nowrap">
+                            {order.total.toLocaleString("ru-RU")} <Currency />
+                          </dd>
+                        </div>
+                      </dl>
 
-                      <div className="flex justify-between items-center border-t border-gray-300 pt-2">
-                        <span className="font-semibold text-sm">
-                          Итого: {order.total.toLocaleString("ru-RU")} <Currency />
-                        </span>
-                        <span className="flex items-center gap-2">
-                          {orderCanBeReviewed(order.status) && order.review_token && (
-                            <Link
-                              href={`/review/${order.review_token}`}
-                              className="text-xs px-3 py-1.5 border border-gray-300 rounded-lg text-green-700 hover:bg-gray-50"
-                            >
-                              Оставить отзыв
-                            </Link>
-                          )}
-                          <Button
-                            variant="secondary"
-                            onClick={() => repeatOrder(order)}
-                            className="text-xs px-3 py-1.5"
+                      <div className="mt-3 flex gap-2 *:flex-1 *:text-center sm:justify-end sm:*:flex-none">
+                        {orderCanBeReviewed(order.status) && order.review_token && (
+                          <Link
+                            href={`/review/${order.review_token}`}
+                            className="text-sm px-3 py-2 border border-gray-300 rounded-lg text-green-700 hover:bg-gray-50"
                           >
-                            Повторить заказ
-                          </Button>
-                        </span>
+                            Оставить отзыв
+                          </Link>
+                        )}
+                        <Button variant="secondary" onClick={() => repeatOrder(order)} className="text-sm px-3 py-2">
+                          Повторить заказ
+                        </Button>
                       </div>
                     </div>
                   );
