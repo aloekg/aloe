@@ -16,7 +16,10 @@ const TABS = [
   { label: "FAQ", href: "/admin/faq" },
 ];
 
-const SUPERADMIN_TABS = [{ label: "Пользователи", href: "/admin/users" }];
+const SUPERADMIN_TABS = [
+  { label: "О сайте", href: "/admin/feedback" },
+  { label: "Пользователи", href: "/admin/users" },
+];
 
 export default function AdminNav({ isSuperAdmin }: { isSuperAdmin: boolean }) {
   const pathname = usePathname();

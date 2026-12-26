@@ -492,6 +492,39 @@ export type Database = {
         }
         Relationships: []
       }
+      site_feedback: {
+        Row: {
+          comment: string
+          created_at: string
+          id: number
+          order_id: number
+          rating: number
+        }
+        ComputedFields: never
+        Insert: {
+          comment?: string
+          created_at?: string
+          id?: never
+          order_id: number
+          rating: number
+        }
+        Update: {
+          comment?: string
+          created_at?: string
+          id?: never
+          order_id?: number
+          rating?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "site_feedback_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
