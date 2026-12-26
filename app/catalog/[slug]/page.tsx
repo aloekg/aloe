@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { CategoryBrowser, MobileHeader, NextCategoryLink } from "@/components";
+import { buildFacets, parseAttributeParams } from "@/lib/attribute-filters";
 import { getCachedBrands, getCachedCategoriesWithSlug, getCachedCategoryProducts } from "@/lib/cached-queries";
 import { parseBrandIds, parsePriceRange, parseSortParam, type PriceRange, type SortValue } from "@/lib/page-params";
 import { pageMetadata } from "@/lib/seo";
@@ -43,6 +44,8 @@ export default async function CategoryPage({
     price_min?: string;
     price_max?: string;
     brand?: string | string[];
+    // The characteristic filters, see FILTER_ATTRIBUTES.
+    [param: string]: string | string[] | undefined;
   }>;
 }) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
@@ -82,6 +85,7 @@ export default async function CategoryPage({
         priceRange={priceRange}
         brandIds={brandIds}
         allBrands={allBrands}
+        params={sp}
         activeSlug={sp.sub}
       />
     );
@@ -102,11 +106,9 @@ export default async function CategoryPage({
   );
 
   const visibleSubcategories = nonEmpty.map((s) => s.sub);
-  const brands = brandFilter(
-    nonEmpty.flatMap((s) => s.products),
-    allBrands,
-    brandIds,
-  );
+  const pageProducts = nonEmpty.flatMap((s) => s.products);
+  const brands = brandFilter(pageProducts, allBrands, brandIds);
+  const facets = buildFacets(pageProducts);
 
   const initialSectionId = visibleSubcategories.find((s) => s.slug === sp.sub)?.id;
 
@@ -129,6 +131,8 @@ export default async function CategoryPage({
         initialRange={priceRange}
         initialBrands={brands.selected}
         brandOptions={brands.options}
+        initialAttributes={parseAttributeParams(sp, facets)}
+        facets={facets}
         initialSectionId={initialSectionId}
       >
         {nextCategory && nextCategory.id !== category.id && (
@@ -150,6 +154,7 @@ function SubcategoryPage({
   priceRange,
   brandIds,
   allBrands,
+  params,
   activeSlug,
 }: {
   subcategory: CategoryRow;
@@ -160,6 +165,7 @@ function SubcategoryPage({
   priceRange: PriceRange;
   brandIds: number[];
   allBrands: Brand[];
+  params: Record<string, string | string[] | undefined>;
   activeSlug?: string;
 }) {
   const sections = subSubcategories
@@ -180,11 +186,9 @@ function SubcategoryPage({
   const single = sections.length === 1;
   const pills = single ? [] : sections.map(({ id, name, slug }) => ({ id, name, slug }));
   const initialSectionId = sections.find((s) => s.slug === activeSlug)?.id;
-  const brands = brandFilter(
-    sections.flatMap((s) => s.products),
-    allBrands,
-    brandIds,
-  );
+  const pageProducts = sections.flatMap((s) => s.products);
+  const brands = brandFilter(pageProducts, allBrands, brandIds);
+  const facets = buildFacets(pageProducts);
 
   const index = siblings.findIndex((c) => c.id === subcategory.id);
   const next = siblings[(index + 1) % siblings.length];
@@ -209,6 +213,8 @@ function SubcategoryPage({
         initialRange={priceRange}
         initialBrands={brands.selected}
         brandOptions={brands.options}
+        initialAttributes={parseAttributeParams(params, facets)}
+        facets={facets}
         initialSectionId={initialSectionId}
       >
         {next && next.id !== subcategory.id && <NextCategoryLink name={next.name} slug={next.slug} />}
