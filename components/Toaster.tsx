@@ -15,7 +15,7 @@ export default function Toaster() {
       role="status"
       aria-live="polite"
       // inset-x-4, not left-1/2: a box pinned at the middle may only grow to half the screen, which wrapped every toast.
-      className="fixed top-4 inset-x-4 md:inset-x-auto md:top-auto md:bottom-6 md:right-6 z-50 flex flex-col gap-2 items-center md:items-end pointer-events-none"
+      className="fixed top-4 inset-x-4 md:inset-x-auto md:top-20 md:right-6 z-50 flex flex-col gap-2 items-center md:items-end pointer-events-none"
     >
       {toasts.map((toast) => (
         <button

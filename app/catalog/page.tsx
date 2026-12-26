@@ -1,4 +1,4 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, ListChecks } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -75,6 +75,17 @@ export default async function CatalogPage() {
       </MobileHeader>
       <MainContainer>
         <Title className="sr-only md:not-sr-only md:mb-4">Каталог товаров</Title>
+        <Link
+          href="/shopping-list"
+          className="mb-4 flex items-center gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3"
+        >
+          <ListChecks className="size-6 shrink-0 text-green-700" aria-hidden />
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold">Есть список покупок?</span>
+            <span className="block text-xs text-gray-500">Напишите или сфотографируйте, соберем корзину</span>
+          </span>
+          <ChevronRight className="size-4 shrink-0 text-gray-500" aria-hidden />
+        </Link>
         <div className="space-y-5 md:space-y-8">
           <div className={CATALOG_GRID}>
             {/* `preload`: the first row is the LCP candidate, and `fill` images are lazy by default. */}

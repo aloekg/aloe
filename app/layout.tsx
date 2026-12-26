@@ -3,7 +3,17 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata, Viewport } from "next";
 import { Geist, Lobster } from "next/font/google";
 import NextTopLoader from "nextjs-toploader";
-import { AuthModal, AuthSync, CategoryNav, Footer, Header, JsonLd, MobileBottomNav, Toaster } from "@/components";
+import {
+  AuthModal,
+  AuthSync,
+  CategoryNav,
+  Footer,
+  Header,
+  JsonLd,
+  MobileBottomNav,
+  ShoppingListButton,
+  Toaster,
+} from "@/components";
 import { getCachedCategories } from "@/lib/cached-queries";
 import { BRAND_COLOR, SITE_URL, WHATSAPP_LINK, WHATSAPP_NUMBER } from "@/lib/constants";
 import { IS_CANONICAL_HOST } from "@/lib/deploy-origin";
@@ -105,6 +115,7 @@ export default async function RootLayout({ children, modal }: { children: React.
         {children}
         <Footer />
         <MobileBottomNav />
+        <ShoppingListButton />
         <Toaster />
         <AuthModal />
         {modal}

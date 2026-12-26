@@ -44,6 +44,7 @@
 /brands/[brand]             # Brand product listing (infinite scroll)
 /search                     # Search results with filters
 /cart                       # Shopping cart
+/shopping-list              # Корзина по списку покупок (текст или фото), см. «Shopping list to cart»
 /checkout                   # Order form
 /checkout/success           # Order confirmation
 /profile                    # User profile, orders, favorites (auth required)
@@ -597,6 +598,7 @@ SMTP_HOST                       # mail.aloe.kg — order notifications to the ad
 SMTP_PORT
 SMTP_USER
 SMTP_PASS
+ANTHROPIC_API_KEY               # server-only, Claude API for the shopping list; prepaid credits
 ADMIN_NOTIFICATION_EMAIL        # recipient; unset → notifications are skipped, not failed.
                                 # On staging and locally this MUST be a test inbox — it is the
                                 # owner's real address on production.
@@ -851,6 +853,33 @@ editable in the product drawer and filled for the rest by `scripts/generate-sear
 the per-category and per-brand dictionaries in `scripts/data/search-keywords.mjs` — it touches only
 products that have none unless `--overwrite`. Run it after adding products.
 
+**Shopping list to cart** (`/shopping-list`, and «Вставить список» in the admin order editor and
+«Повторить»). A list typed or photographed goes through three steps in `lib/shopping-list-match.ts`:
+Claude Haiku 5.5 reads it into lines with up to three search queries each (`lib/shopping-list-ai.ts`,
+structured output), `searchCandidates()` looks them up among published products, and the model picks
+from those candidates only — `applyChoices()` drops any id that was not found for that line, so a
+product cannot be invented. A signed-in customer's earlier purchases win when a line names no brand,
+otherwise the most ordered. The customer checks every line before it reaches the cart. The list is
+never shown back as an answer, so there is nothing to chat with. Every call is paid for, so the public
+action is limited to 5 per 10 minutes per address and 300 a day for the shop, and those limits fail
+**closed**, unlike the others. A photo is shrunk to 1568px in the browser. The text and photo are sent
+to Anthropic, which the page says. Without `ANTHROPIC_API_KEY` the feature answers that it is not
+connected.
+Entry points: on a phone only the card atop `/catalog` and a link in the cart (the bottom bar is Главная,
+Каталог, Избранное, Корзина, Профиль); a floating button from `md` that opens a widget over the current page (`ShoppingListButton` and
+`ShoppingListPanel`, loaded on first press).
+
+**Search by photo.** Every search field (`SearchInput`) ends in a camera: the customer photographs a
+product they have, `findByPhoto()` names it, searches for it and lets the model say which candidate is
+that very product (`exact`) and which could stand in (`similar`). Nothing reaches the cart by itself.
+Ten per 10 minutes per address, under the same daily cap as the lists. Neither limit applies under
+`next dev`.
+
+**Phone layout of the bottom edge.** `MobileBottomNav` is an opaque full-width bar (Главная, Каталог,
+Избранное, Корзина, Профиль), 3.5rem plus the safe area. The product page's and the cart's bars sit
+flush on it (`z-41`, so they cover its border and read as one block). The cart also ends in a total with
+its own button, and its sticky bar is hidden once that has been scrolled to.
+
 **Admin list pages** (products/categories/brands/orders) share `useAdminListNav()` (syncs filters to the URL query string, resets pagination on filter change) and `useDebouncedSearch()` (debounces search input before triggering navigation).
 
 **Drag-to-reorder** for admin categories and banners shares one hook, `useDragReorder()` — tracks drag/drop indices per group and hands back a reordered array; the caller persists the new `sort_order` via a server action (`reorderSubcategories()` / `reorderBanners()`).
@@ -1102,7 +1131,7 @@ reclaim its own address. The same reasoning applies to an unpublished product in
 **The proxy runs only where a session is read.** `proxy.ts` refreshes the Supabase cookie, and its
 matcher lists exactly the routes whose server code calls `createClient()` from
 `lib/supabase-server.ts` — `/admin`, `/auth`, `/checkout`, `/favorites`, `/order`, `/profile`,
-`/review`. Everything else is either prerendered or reads nothing from the session, and the browser
+`/review`, `/shopping-list`. Everything else is either prerendered or reads nothing from the session, and the browser
 client refreshes its own token; on Vercel the proxy runs _before_ the CDN cache is consulted, so
 matching the whole storefront made every ISR hit and every RSC prefetch a function invocation for
 nothing. A new route that reads the session has to be added to that list (`lib/auth.ts` says so).
