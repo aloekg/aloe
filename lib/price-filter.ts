@@ -1,3 +1,4 @@
+import { filterByAttributes, selectedCount, type AttributeSelection } from "@/lib/attribute-filters";
 import { hasPriceRange, type PriceRange, type SortValue } from "@/lib/page-params";
 import type { ProductListItem } from "@/types";
 
@@ -5,7 +6,7 @@ import type { ProductListItem } from "@/types";
 
 type Priced = Pick<ProductListItem, "id" | "price">;
 
-type Sortable = Priced & Pick<ProductListItem, "purchase_count" | "created_at" | "brand_id">;
+type Sortable = Priced & Pick<ProductListItem, "purchase_count" | "created_at" | "brand_id" | "variant_options">;
 
 export function filterByPrice<T extends Priced>(products: readonly T[], range: PriceRange): readonly T[] {
   if (!hasPriceRange(range)) return products;
@@ -49,8 +50,10 @@ export function applyProductFilters<T extends Sortable>(
   range: PriceRange,
   sort: SortValue,
   brandIds: readonly number[] = [],
+  attributes: AttributeSelection = {},
 ): readonly T[] {
-  return sortProducts(filterByPrice(filterByBrand(products, brandIds), range), sort);
+  const matching = filterByAttributes(filterByBrand(products, brandIds), attributes);
+  return sortProducts(filterByPrice(matching, range), sort);
 }
 
 export function priceBounds(products: readonly Priced[]): { min: number; max: number } | null {
@@ -77,14 +80,16 @@ export function filterCategorySections<T extends Sortable, S extends FilterableS
   range: PriceRange,
   sort: SortValue,
   brandIds: readonly number[] = [],
+  attributes: AttributeSelection = {},
 ): S[] {
-  if (!hasPriceRange(range) && sort === "name" && brandIds.length === 0) return sections as S[];
+  const untouched = !hasPriceRange(range) && brandIds.length === 0 && selectedCount(attributes) === 0;
+  if (untouched && sort === "name") return sections as S[];
 
   const result: S[] = [];
   for (const section of sections) {
-    const products = applyProductFilters(section.products, range, sort, brandIds) as T[];
+    const products = applyProductFilters(section.products, range, sort, brandIds, attributes) as T[];
     const groups = section.groups
-      ?.map((g) => ({ ...g, products: applyProductFilters(g.products, range, sort, brandIds) as T[] }))
+      ?.map((g) => ({ ...g, products: applyProductFilters(g.products, range, sort, brandIds, attributes) as T[] }))
       .filter((g) => g.products.length > 0);
     if (products.length === 0 && !groups?.length) continue;
     result.push({ ...section, products, groups } as S);

@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { ArrowDownUp, Check, SlidersHorizontal } from "lucide-react";
 import { useFilterNav } from "@/hooks/useFilterNav";
+import { attributeParams, selectedCount, type AttributeSelection, type Facet } from "@/lib/attribute-filters";
 import { cn } from "@/lib/cn";
 import { hasPriceRange, type PriceRange, type SortValue } from "@/lib/page-params";
 import Button from "./Button";
@@ -19,12 +20,19 @@ export const SORT_OPTIONS: { value: SortValue; label: string }[] = [
   { value: "price_desc", label: "По убыванию цены" },
 ];
 
-export type FilterState = { sort: SortValue; range: PriceRange; brands: number[] };
+export type FilterState = {
+  sort: SortValue;
+  range: PriceRange;
+  brands: number[];
+  attributes?: AttributeSelection;
+};
 
 export type BrandOption = { id: number; name: string };
 
 const NO_PRICE: PriceRange = { min: null, max: null };
 const NO_BRANDS: number[] = [];
+const NO_ATTRIBUTES: AttributeSelection = {};
+const NO_FACETS: Facet[] = [];
 
 type SheetKind = "sort" | "filters";
 
@@ -37,6 +45,9 @@ type Props = {
   // Brand filtering is offered only where options are passed — the category page and /search.
   brands?: number[];
   brandOptions?: BrandOption[];
+  // Characteristic filters — the category page only.
+  attributes?: AttributeSelection;
+  facets?: Facet[];
   // `inline`: the md-and-up row of labelled triggers (/search); `icons`: two round ones, phone-only
   // unless `className` overrides `md:hidden` — the category page shows them at every width.
   variant: "inline" | "icons";
@@ -145,11 +156,57 @@ function BrandPicker({
   );
 }
 
+function FacetPicker({
+  facet,
+  selected,
+  onChange,
+  countOf,
+}: {
+  facet: Facet;
+  selected: string[];
+  onChange: (next: string[]) => void;
+  // How many products there would be with this value alone picked in this filter.
+  countOf?: (value: string) => number;
+}) {
+  return (
+    <fieldset>
+      <legend className="text-sm text-gray-500 mb-2">{facet.attribute}</legend>
+      <div className="flex flex-wrap gap-2">
+        {facet.values.map((value) => {
+          const active = selected.includes(value);
+          const count = countOf?.(value);
+          return (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={active}
+              disabled={count === 0 && !active}
+              onClick={() => onChange(active ? selected.filter((v) => v !== value) : [...selected, value])}
+              className={`px-3 py-1.5 text-sm rounded-full border transition-colors cursor-pointer disabled:cursor-default disabled:opacity-40 ${
+                active
+                  ? "bg-green-700 border-green-700 text-white"
+                  : "border-gray-300 text-gray-700 enabled:hover:border-green-600 enabled:hover:text-green-700"
+              }`}
+            >
+              {value}
+              {count != null && (
+                <span className={`ml-1.5 ${active ? "text-green-100" : "text-gray-400"}`}>{count}</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
 export default function ProductFilterBar({
   sort,
   range,
   brands = NO_BRANDS,
   brandOptions,
+  attributes = NO_ATTRIBUTES,
+  facets = NO_FACETS,
   variant,
   bounds,
   onChange,
@@ -162,6 +219,7 @@ export default function ProductFilterBar({
   // The filter sheet stages and commits on "Показать": on /search every commit is a navigation.
   const [staged, setStaged] = useState<PriceRange>(range);
   const [stagedBrands, setStagedBrands] = useState<number[]>(brands);
+  const [stagedAttributes, setStagedAttributes] = useState<AttributeSelection>(attributes);
   const brandList = brandOptions?.length ? brandOptions : null;
 
   const commit = useCallback(
@@ -176,20 +234,23 @@ export default function ProductFilterBar({
         price_max: next.range.max == null ? null : String(next.range.max),
         // Only where brands are offered: a caller without the picker must not clear ?brand=.
         ...(brandList && { brand: next.brands.map(String) }),
+        ...(facets.length > 0 && attributeParams(next.attributes ?? NO_ATTRIBUTES)),
       });
     },
-    [onChange, navigate, brandList],
+    [onChange, navigate, brandList, facets],
   );
 
   const openSheet = (which: SheetKind) => {
     setStaged(range);
     setStagedBrands(brands);
+    setStagedAttributes(attributes);
     setClosing(false);
     setSheet(which);
   };
 
-  const stagedDirty = stagedBrands.length > 0 || hasPriceRange(staged);
-  const activeFilters = (hasPriceRange(range) ? 1 : 0) + brands.length;
+  const stagedState: FilterState = { sort, range: staged, brands: stagedBrands, attributes: stagedAttributes };
+  const stagedDirty = stagedBrands.length > 0 || selectedCount(stagedAttributes) > 0 || hasPriceRange(staged);
+  const activeFilters = (hasPriceRange(range) ? 1 : 0) + brands.length + selectedCount(attributes);
   const sortLabel = SORT_OPTIONS.find((o) => o.value === sort)?.label ?? SORT_OPTIONS[0].label;
 
   // A bottom sheet edge to edge on a phone, a drawer on the right from md. Sorting reaches it only
@@ -213,7 +274,7 @@ export default function ProductFilterBar({
               type="button"
               role="radio"
               onClick={() => {
-                commit({ sort: o.value, range, brands });
+                commit({ sort: o.value, range, brands, attributes });
                 setClosing(true);
               }}
               aria-checked={o.value === sort}
@@ -229,6 +290,23 @@ export default function ProductFilterBar({
       ) : (
         <div className="flex flex-col flex-1 gap-5 px-4">
           <PriceFilter value={staged} onChange={setStaged} bounds={bounds} stretch />
+          {facets.map((facet) => (
+            <FacetPicker
+              key={facet.attribute}
+              facet={facet}
+              selected={stagedAttributes[facet.attribute] ?? []}
+              onChange={(values) => setStagedAttributes({ ...stagedAttributes, [facet.attribute]: values })}
+              countOf={
+                countFor &&
+                ((value) =>
+                  countFor({
+                    ...stagedState,
+                    sort: "name",
+                    attributes: { ...stagedAttributes, [facet.attribute]: [value] },
+                  }))
+              }
+            />
+          ))}
           {brandList && <BrandPicker options={brandList} selected={stagedBrands} onChange={setStagedBrands} />}
           {/* Sticky: a long brand list scrolls the panel; mt-auto: in the full-height drawer it sits at the foot. */}
           <div className="sticky bottom-0 mt-auto -mx-4 px-4 pt-3 pb-6 bg-white flex items-center gap-3">
@@ -237,11 +315,11 @@ export default function ProductFilterBar({
               size="lg"
               className="flex-1"
               onClick={() => {
-                commit({ sort, range: staged, brands: stagedBrands });
+                commit(stagedState);
                 setClosing(true);
               }}
             >
-              {countFor ? `Показать ${countFor({ sort, range: staged, brands: stagedBrands })}` : "Показать"}
+              {countFor ? `Показать ${countFor(stagedState)}` : "Показать"}
             </Button>
             {stagedDirty && (
               <Button
@@ -250,6 +328,7 @@ export default function ProductFilterBar({
                 onClick={() => {
                   setStaged(NO_PRICE);
                   setStagedBrands(NO_BRANDS);
+                  setStagedAttributes(NO_ATTRIBUTES);
                 }}
               >
                 Сбросить
@@ -267,7 +346,7 @@ export default function ProductFilterBar({
     <SortMenu
       options={SORT_OPTIONS}
       value={sort}
-      onSelect={(next) => commit({ sort: next, range, brands })}
+      onSelect={(next) => commit({ sort: next, range, brands, attributes })}
       label="Порядок сортировки"
       renderTrigger={({ ref, expanded, controls, onClick }) => {
         const props = { ref, expanded, controls, onClick, popup: "menu" as const, icon: ArrowDownUp };
@@ -304,7 +383,7 @@ export default function ProductFilterBar({
         {active && (
           <Button
             variant="ghost"
-            onClick={() => commit({ sort: "name", range: NO_PRICE, brands: NO_BRANDS })}
+            onClick={() => commit({ sort: "name", range: NO_PRICE, brands: NO_BRANDS, attributes: NO_ATTRIBUTES })}
             className="text-xs ml-auto"
           >
             Сбросить фильтры
