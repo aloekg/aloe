@@ -33,9 +33,10 @@ type Props = {
   revision: string;
   load: () => Promise<File | null>;
   label: string;
+  className: string;
 };
 
-export default function ShareInvoiceButton({ revision, load, label }: Props) {
+export default function ShareInvoiceButton({ revision, load, label, className }: Props) {
   const supported = useSyncExternalStore(subscribeToPointer, canShareHere, () => false);
   const [held, setHeld] = useState<{ revision: string; file: File } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -74,12 +75,7 @@ export default function ShareInvoiceButton({ revision, load, label }: Props) {
   }
 
   return (
-    <Button
-      type="button"
-      onClick={handleClick}
-      disabled={busy}
-      className="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700"
-    >
+    <Button type="button" onClick={handleClick} disabled={busy} className={className}>
       <Share2 className="w-3.5 h-3.5" /> {busy ? "Готовим..." : label}
     </Button>
   );

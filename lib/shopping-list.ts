@@ -1,6 +1,7 @@
 // The rules of the shopping list that need neither a database nor a model.
 
 export const MAX_LIST_CHARS = 3000;
+export const NO_PRODUCTS_IN_LIST = "Не нашли в списке ни одного товара";
 export const MAX_LIST_LINES = 40;
 // The browser shrinks a photo before sending it, so anything larger did not come from our form.
 export const MAX_PHOTO_BYTES = 4 * 1024 * 1024;

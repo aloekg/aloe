@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { FaWhatsapp } from "react-icons/fa";
-import { Download, FileText, Pencil, Repeat, Search, X } from "lucide-react";
+import { Download, FileText, Pencil, Repeat, Search, Truck, X } from "lucide-react";
 import Button from "@/components/Button";
 import Currency from "@/components/Currency";
 import Pagination from "@/components/Pagination";
@@ -20,6 +20,10 @@ import PaymentInvoiceDrawer from "./PaymentInvoiceDrawer";
 import RepeatOrderDrawer from "./RepeatOrderDrawer";
 import ShareInvoiceButton from "./ShareInvoiceButton";
 import { useAdminListNav, useDebouncedSearch } from "./useAdminListNav";
+
+// The card's actions: large enough to tap, two to a row on a phone.
+const ACTION =
+  "inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-200 px-3 py-2 text-xs text-gray-700 hover:bg-gray-50";
 
 type OrderPatch = Partial<Pick<Order, "status" | "items" | "total" | "delivery_type" | "delivery_cost">>;
 
@@ -195,27 +199,40 @@ export default function AdminOrders({
           ].join("|");
 
           return (
-            <div key={order.id} className="border border-gray-300 rounded-lg p-4 hover:shadow-sm transition-shadow">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-                <div className="min-w-0 space-y-0.5">
-                  <p className="font-mono text-xs text-gray-500">#{order.id}</p>
-                  <p className="text-xs text-gray-500">{date}</p>
-                  {!(order.notified_at || notified[order.id] || sending.has(order.id)) && (
-                    <div className="my-1.5 flex w-fit flex-wrap items-center gap-x-2 gap-y-0.5 rounded border border-amber-200 bg-amber-50 px-2 py-1 text-xs text-amber-700">
-                      <span>Отправка письма не подтверждена</span>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleResend(order.id)}
-                        disabled={resending === order.id}
-                      >
-                        {resending === order.id ? "Отправляем..." : "Отправить"}
-                      </Button>
-                    </div>
-                  )}
-                  <p className="mt-1 font-semibold break-words">{order.customer_name ?? "—"}</p>
-                  <p className="text-sm text-gray-600">{order.customer_phone ?? "—"}</p>
-                  <p className="text-sm break-words text-gray-600">{order.customer_address ?? "—"}</p>
+            <div
+              key={order.id}
+              className="border border-gray-300 rounded-lg p-3 sm:p-4 hover:shadow-sm transition-shadow"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-xs text-gray-500">
+                  <span className="font-mono">#{order.id}</span> · {date}
+                </p>
+                <OrderStatusSelect
+                  orderId={order.id}
+                  currentStatus={order.status}
+                  onStatusChange={handleStatusChange}
+                />
+              </div>
+
+              {!(order.notified_at || notified[order.id] || sending.has(order.id)) && (
+                <div className="mt-2 flex w-fit flex-wrap items-center gap-x-2 gap-y-0.5 rounded border border-amber-200 bg-amber-50 px-2 py-1 text-xs text-amber-700">
+                  <span>Отправка письма не подтверждена</span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleResend(order.id)}
+                    disabled={resending === order.id}
+                  >
+                    {resending === order.id ? "Отправляем..." : "Отправить"}
+                  </Button>
+                </div>
+              )}
+
+              <div className="mt-2 lg:grid lg:grid-cols-2 lg:gap-6">
+                <div className="min-w-0 space-y-1">
+                  <p className="font-semibold break-words">{order.customer_name ?? "—"}</p>
+                  <p className="text-sm text-gray-700">{order.customer_phone ?? "—"}</p>
+                  <p className="text-sm break-words text-gray-700">{order.customer_address ?? "—"}</p>
                   {editingDeliveryId === order.id ? (
                     <OrderDeliveryEditor
                       orderId={order.id}
@@ -229,112 +246,105 @@ export default function AdminOrders({
                       }}
                     />
                   ) : (
-                    <p className="text-sm text-gray-500">
-                      🚚{" "}
-                      {DELIVERY_OPTIONS.find((o) => o.id === order.delivery_type)?.label ??
-                        order.delivery_type ??
-                        "не указана"}
-                      {" — "}
-                      {order.delivery_cost > 0 ? (
-                        <>
-                          {order.delivery_cost} <Currency />
-                        </>
-                      ) : (
-                        // Not a flat «бесплатно»: regions is agreed by phone and urgent is paid to the courier.
-                        deliveryFreeNote(order.delivery_type)
-                      )}{" "}
+                    <div className="flex items-start gap-2 text-sm text-gray-500">
+                      <Truck className="mt-0.5 size-4 shrink-0" aria-hidden />
+                      <p className="min-w-0 flex-1">
+                        {DELIVERY_OPTIONS.find((o) => o.id === order.delivery_type)?.label ??
+                          order.delivery_type ??
+                          "не указана"}
+                        {" — "}
+                        {order.delivery_cost > 0 ? (
+                          <span className="whitespace-nowrap">
+                            {order.delivery_cost} <Currency />
+                          </span>
+                        ) : (
+                          // Not a flat «бесплатно»: regions is agreed by phone and urgent is paid to the courier.
+                          deliveryFreeNote(order.delivery_type)
+                        )}
+                      </p>
                       <Button
                         type="button"
                         onClick={() => setEditingDeliveryId(order.id)}
-                        className="inline-flex items-center gap-1 align-baseline text-xs text-gray-500 hover:text-gray-700"
+                        aria-label="Изменить доставку"
+                        className="shrink-0 p-1 text-gray-500 hover:text-gray-700"
                       >
-                        <Pencil className="w-3 h-3" /> Изменить
+                        <Pencil className="size-3.5" />
                       </Button>
-                    </p>
+                    </div>
                   )}
-                  {order.comment && <p className="text-sm text-gray-500 italic">💬 {order.comment}</p>}
+                  {order.comment && <p className="text-sm text-gray-500 italic break-words">💬 {order.comment}</p>}
                 </div>
-                <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 sm:flex-col sm:items-end">
-                  <p className="text-xl font-bold text-green-700">
-                    {order.total} <Currency />
-                  </p>
-                  <OrderStatusSelect
-                    orderId={order.id}
-                    currentStatus={order.status}
-                    onStatusChange={handleStatusChange}
-                  />
-                  <Button
-                    type="button"
-                    onClick={() => handleDownloadInvoice(order.id)}
-                    className="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700"
-                  >
-                    <Download className="w-3.5 h-3.5" /> Накладная
-                  </Button>
-                  <ShareInvoiceButton
-                    revision={invoiceRevision}
-                    load={() => fetchInvoiceFile(order.id)}
-                    label="Поделиться накладной"
-                  />
-                  <Button
-                    type="button"
-                    onClick={() => setInvoicingId(order.id)}
-                    className="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700"
-                  >
-                    <FileText className="w-3.5 h-3.5" />{" "}
-                    {order.invoice_number ? `Счет № ${order.invoice_number}` : "Счет на оплату"}
-                  </Button>
-                  <Button
-                    type="button"
-                    onClick={() => setRepeatingId(order.id)}
-                    className="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700"
-                  >
-                    <Repeat className="w-3.5 h-3.5" /> Повторить
-                  </Button>
-                  {chatHref && (
-                    <a
-                      href={chatHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      title="Откроет чат с готовым текстом — отправляете вы сами"
-                      className="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700"
-                    >
-                      <FaWhatsapp className="w-3.5 h-3.5" aria-hidden /> Написать
-                    </a>
+
+                <div className="mt-3 min-w-0 border-t border-gray-200 pt-3 lg:mt-0 lg:border-t-0 lg:pt-0">
+                  {editingOrderId === order.id ? (
+                    <OrderItemsEditor
+                      orderId={order.id}
+                      items={order.items}
+                      onCancel={() => setEditingOrderId(null)}
+                      onSaved={(items, total, delivery_cost) => {
+                        patchOrder(order.id, { items, total, delivery_cost });
+                        setEditingOrderId(null);
+                      }}
+                    />
+                  ) : (
+                    <>
+                      <div className="space-y-2">
+                        {(order.items || []).map((item, i) => (
+                          <div key={i} className="flex items-start justify-between gap-3 text-sm">
+                            <span className="min-w-0 flex-1 text-gray-700">{item.name}</span>
+                            <span className="shrink-0 whitespace-nowrap text-gray-500">
+                              {item.quantity} × {item.price} <Currency />
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                      <Button
+                        type="button"
+                        onClick={() => setEditingOrderId(order.id)}
+                        className="mt-2 inline-flex items-center gap-1 py-1 text-xs text-green-700 hover:underline"
+                      >
+                        <Pencil className="w-3.5 h-3.5" /> Изменить состав
+                      </Button>
+                    </>
                   )}
+                  <div className="mt-2 flex items-baseline justify-between border-t border-gray-200 pt-2">
+                    <span className="text-sm text-gray-500">Итого</span>
+                    <span className="text-xl font-bold text-green-700">
+                      {order.total} <Currency />
+                    </span>
+                  </div>
                 </div>
               </div>
 
-              {editingOrderId === order.id ? (
-                <OrderItemsEditor
-                  orderId={order.id}
-                  items={order.items}
-                  onCancel={() => setEditingOrderId(null)}
-                  onSaved={(items, total, delivery_cost) => {
-                    patchOrder(order.id, { items, total, delivery_cost });
-                    setEditingOrderId(null);
-                  }}
+              <div className="mt-3 grid grid-cols-2 gap-2 border-t border-gray-200 pt-3 sm:flex sm:flex-wrap">
+                <Button type="button" onClick={() => handleDownloadInvoice(order.id)} className={ACTION}>
+                  <Download className="size-3.5 shrink-0" /> Накладная
+                </Button>
+                <ShareInvoiceButton
+                  revision={invoiceRevision}
+                  load={() => fetchInvoiceFile(order.id)}
+                  label="Отправить накладную"
+                  className={ACTION}
                 />
-              ) : (
-                <div className="mt-3 border-t border-gray-300 pt-3">
-                  <div className="space-y-1">
-                    {(order.items || []).map((item, i) => (
-                      <div key={i} className="flex justify-between gap-4 text-sm">
-                        <span className="min-w-0 flex-1 truncate text-gray-700">{item.name}</span>
-                        <span className="shrink-0 text-gray-500">
-                          {item.quantity} × {item.price} <Currency />
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                  <Button
-                    type="button"
-                    onClick={() => setEditingOrderId(order.id)}
-                    className="mt-2 inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700"
+                <Button type="button" onClick={() => setInvoicingId(order.id)} className={ACTION}>
+                  <FileText className="size-3.5 shrink-0" />
+                  {order.invoice_number ? `Счет № ${order.invoice_number}` : "Счет на оплату"}
+                </Button>
+                <Button type="button" onClick={() => setRepeatingId(order.id)} className={ACTION}>
+                  <Repeat className="size-3.5 shrink-0" /> Повторить
+                </Button>
+                {chatHref && (
+                  <a
+                    href={chatHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Откроет чат с готовым текстом — отправляете вы сами"
+                    className={ACTION}
                   >
-                    <Pencil className="w-3.5 h-3.5" /> Изменить состав
-                  </Button>
-                </div>
-              )}
+                    <FaWhatsapp className="size-3.5 shrink-0" aria-hidden /> Написать
+                  </a>
+                )}
+              </div>
             </div>
           );
         })}

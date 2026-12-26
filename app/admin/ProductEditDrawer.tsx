@@ -1,9 +1,11 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import type { ProductDraft } from "@/lib/product-draft";
 import type { ProductInput } from "./actions";
 import { Field, adminInputCls as inp } from "./admin-ui";
 import AdminDrawer from "./AdminDrawer";
+import AiFillButton from "./AiFillButton";
 import DescriptionImageButton from "./DescriptionImageButton";
 import ImageDropzone from "./ImageDropzone";
 import VariantOptionsFields from "./VariantOptionsFields";
@@ -46,6 +48,27 @@ export default function ProductEditDrawer({
   onLeaveVariants,
 }: Props) {
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
+  // The characteristics keep their own rows, so a draft remounts them.
+  const [drafted, setDrafted] = useState(0);
+
+  // What the admin has typed stays; only the description is offered anew.
+  function applyDraft(draft: ProductDraft) {
+    if (draft.description && (!editing.description || confirm("Заменить описание новым?"))) {
+      onChange("description", draft.description);
+    }
+    if (!editing.name && draft.name) onChange("name", draft.name);
+    if (!editing.brand_id && draft.brand_id) onChange("brand_id", draft.brand_id);
+    if (!editing.search_keywords && draft.search_keywords) onChange("search_keywords", draft.search_keywords);
+    const category = categories.find((c) => c.selectable && c.id === draft.category_id);
+    if (category && !categories.some((c) => c.selectable && c.id === editing.category_id)) {
+      onChange("category_id", category.id);
+      onChange("category", category.name);
+    }
+    if (!editing.variant_options && draft.variant_options) {
+      onChange("variant_options", draft.variant_options);
+      setDrafted((n) => n + 1);
+    }
+  }
 
   // The textarea is controlled: restore the caret after React renders, or it jumps to the end.
   function insertIntoDescription(snippet: string) {
@@ -80,6 +103,8 @@ export default function ProductEditDrawer({
     >
       <ImageDropzone imageUrl={editing.image_url} uploading={uploading} onFileSelect={onFileSelect} />
 
+      <AiFillButton name={editing.name} imageUrl={editing.image_url ?? ""} onDraft={applyDraft} />
+
       <Field label="Название *">
         {(id) => (
           <input
@@ -93,6 +118,7 @@ export default function ProductEditDrawer({
       </Field>
 
       <VariantOptionsFields
+        key={drafted}
         name={editing.name}
         initial={editing.variant_options}
         onChange={(options) => onChange("variant_options", options)}
