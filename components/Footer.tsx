@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { LEGACY_SITE_URL } from "@/lib/constants";
 import Container from "./Container";
 import Logo from "./header/Logo";
 
@@ -22,10 +21,6 @@ export default function Footer() {
               {link.label}
             </Link>
           ))}
-
-          <a href={LEGACY_SITE_URL} rel="nofollow" className="hover:text-green-700 transition-colors">
-            Перейти на старую версию сайта
-          </a>
         </nav>
 
         <span className="text-sm text-gray-500">© {new Date().getFullYear()} Aloe.kg</span>
