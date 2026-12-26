@@ -39,7 +39,8 @@ function loadFonts() {
 
 const PAGE_BOTTOM = 780;
 
-export async function generateInvoicePdf(data: InvoiceData): Promise<Buffer> {
+/** An empty A4 document with the Cyrillic fonts registered; `done` resolves once it is ended. */
+export function createPdf() {
   const { regular, bold } = loadFonts();
 
   // font: false skips pdfkit's Helvetica .afm, which is not traced into the serverless bundle.
@@ -53,6 +54,11 @@ export async function generateInvoicePdf(data: InvoiceData): Promise<Buffer> {
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
   });
+  return { doc, done };
+}
+
+export async function generateInvoicePdf(data: InvoiceData): Promise<Buffer> {
+  const { doc, done } = createPdf();
 
   doc.font("Bold").fontSize(18).text("Aloe.kg", { continued: false });
   doc.font("Regular").fontSize(10).fillColor("#666").text("aloe.kg  •  noreply@aloe.kg");
