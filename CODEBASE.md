@@ -18,7 +18,7 @@
 ├── components/             # ~40 shared components + components/header/ (barrel: components/index.ts)
 ├── hooks/                  # Custom React hooks
 ├── lib/                    # Supabase clients, caching, utilities
-├── services/               # Data access layer (9 domain modules)
+├── services/               # Data access layer (13 domain modules)
 ├── store/                  # Zustand stores (cart, favorites, toast)
 ├── types/                  # TypeScript type definitions (index.ts) + generated database.ts
 ├── tests/                  # Vitest unit tests (pure helpers only — no DB, no DOM)
@@ -65,6 +65,7 @@
 /admin/brands               # Brand management
 /admin/reviews              # Модерация отзывов (pending / approved / rejected)
 /admin/banners              # Banner carousel management (desktop/mobile tabs)
+/admin/feedback             # Что покупатели думают о самом сайте (role: superadmin only)
 /admin/faq                  # Ответы на частые вопросы, их читает помощник
 /admin/users                # Accounts list; grant/revoke the admin role (role: superadmin only)
 
@@ -75,7 +76,8 @@ Note: the `discount` label/route from earlier iterations has been removed — `P
 
 Note: "popular" is no longer a manually-set admin label. `products.purchase_count` counts **confirmed** orders, not placed ones: `updateOrderStatus` in `app/admin/actions.ts` applies the order's quantities through the `increment_product_purchase_counts` RPC whenever a status change crosses into or out of `confirmed`/`processing`/`delivered` — in either direction, since a confirmed order can still be cancelled. `/popular` + the homepage carousel rank published products by `purchase_count` (`getPopularProducts` / `getPopularProductsPaginated` in `product.service.ts`, `getCachedPopularProducts` in `cached-queries.ts`), and the "По популярности" sort orders by the same column. So do the home page's other carousels — «Новинки», «Акции» and one per category — with the newest
 product breaking ties, since nine products in ten have never sold and ordering those by name put the
-same alphabetical first ten in every row; the `products-popular` tag expires them with the counts. Products with `purchase_count = 0` are excluded, so the section stays hidden until at least one order has been confirmed.
+same alphabetical first ten in every row; the `products-popular` tag expires them with the counts. `/popular` lists the first `POPULAR_LIMIT` (96) of them; the carousel's «+N еще» counts no further, while
+the sort by popularity is not capped by it. Products with `purchase_count = 0` are excluded, so the section stays hidden until at least one order has been confirmed.
 
 Checkout deliberately does **not** touch it. There is no payment gate here, so a placed order is an intent someone then verifies by phone, and a fifth of production orders are cancelled. While the count was applied at checkout and never taken back, 10.6% of every counted unit came from a cancelled order, eleven products held a place in "Популярные" on cancelled orders alone, and the second product on the home page had all 23 of its "purchases" cancelled. The rule lives in one pure function — `purchaseCountDelta(prev, next)` in `lib/constants.ts`, tested in `tests/purchase-count.test.ts` — stated symmetrically rather than as "increment on confirm, decrement on cancel", which makes it idempotent for free: the same status twice compares equal and does nothing. The write is a compare-and-swap on the status just read, so two admins pressing at once cannot both apply the delta. Its cost is the other side of the same coin: an order left sitting at `new` counts for nothing, so the shelf depends on the admin moving statuses — 88.6% of production orders are moved off `new`, which is what makes that affordable. See `supabase/migrations/20260923120000_purchase_count_on_confirmation.sql` for the symmetric `qty` bound, the `greatest(0, …)` floor and the backfill.
 
@@ -332,6 +334,28 @@ Fixed-window counters for public server actions. RLS on with no policy and no gr
 service role touches it, through the `rate_limit_hit(bucket, key, limit, window)` function
 (`lib/rate-limit.ts`).
 
+### faq
+
+| column     | type        | notes                                           |
+| ---------- | ----------- | ----------------------------------------------- |
+| id         | int         | PK                                              |
+| question   | text        | 1..200                                          |
+| answer     | text        | ≤ 1000, empty until the shop writes it          |
+| active     | boolean     | only active rows with an answer reach the model |
+| created_at | timestamptz |                                                 |
+
+The shop's own answers for the assistant, edited in `/admin/faq`. RLS with no policy: service role only.
+
+### site_feedback
+
+`order_id` (unique, cascades with the order), `rating` 1..5, `comment` ≤ 1000, `created_at`. RLS with
+no policy: service role only.
+
+**Site feedback** is asked on `/checkout/success` («Как вам наш сайт?») and read in `/admin/feedback` by the super-admin only;
+it is never published and is separate from product reviews. The order's `review_token` in the URL is
+what lets someone write, one row per order. The stars are saved on the tap, the comment by its own
+button (`app/checkout/success/`, `lib/site-feedback.ts`, `tests/site-feedback.test.ts`).
+
 **Storage buckets:** `product-images` (product photos), `banners` (banner images), `categories`
 (category images) — all three public, created by `supabase/migrations/20260915090000_storage_buckets.sql`.
 Their `file_size_limit` / `allowed_mime_types` are not the same as the checks in
@@ -408,19 +432,21 @@ type Order = Omit<Tables["orders"]["Row"], "items"> & { items: OrderItem[] };
 
 ## Services (`/services/`)
 
-| file                   | purpose                                                                                  |
-| ---------------------- | ---------------------------------------------------------------------------------------- |
-| `product.service.ts`   | Product CRUD, label/category/brand queries, search, autocomplete, admin listing          |
-| `brand.service.ts`     | Brand queries (public + admin)                                                           |
-| `category.service.ts`  | Category tree queries (public + admin, ordered by `sort_order`)                          |
-| `order.service.ts`     | Order creation & listing, admin listing + status counts                                  |
-| `profile.service.ts`   | User profile read/write                                                                  |
-| `cart.service.ts`      | DB cart sync (auth users): load/upsert/delete/clear/reconcile                            |
-| `favorites.service.ts` | DB favorites sync (auth users): load ids, add/remove, full product list                  |
-| `banner.service.ts`    | Banner queries, split by `type` (`desktop`/`mobile`)                                     |
-| `user.service.ts`      | Account list for the admin — Auth admin API + `profiles`, service-role only              |
-| `analytics.service.ts` | Rows the admin dashboard aggregates — orders, customer history, catalogue, favorites     |
-| `review.service.ts`    | Отзывы: публичные по товару, очередь модерации, разбор токена, привязка гостевого заказа |
+| file                    | purpose                                                                                  |
+| ----------------------- | ---------------------------------------------------------------------------------------- |
+| `product.service.ts`    | Product CRUD, label/category/brand queries, search, autocomplete, admin listing          |
+| `brand.service.ts`      | Brand queries (public + admin)                                                           |
+| `category.service.ts`   | Category tree queries (public + admin, ordered by `sort_order`)                          |
+| `order.service.ts`      | Order creation & listing, admin listing + status counts                                  |
+| `profile.service.ts`    | User profile read/write                                                                  |
+| `cart.service.ts`       | DB cart sync (auth users): load/upsert/delete/clear/reconcile                            |
+| `favorites.service.ts`  | DB favorites sync (auth users): load ids, add/remove, full product list                  |
+| `banner.service.ts`     | Banner queries, split by `type` (`desktop`/`mobile`)                                     |
+| `user.service.ts`       | Account list for the admin — Auth admin API + `profiles`, service-role only              |
+| `analytics.service.ts`  | Rows the admin dashboard aggregates — orders, customer history, catalogue, favorites     |
+| `review.service.ts`     | Отзывы: публичные по товару, очередь модерации, разбор токена, привязка гостевого заказа |
+| `faq.service.ts`        | Ответы на частые вопросы: все для админки, заполненные и включенные для помощника        |
+| `search-log.service.ts` | Запись поисковых запросов и их чтение для `/admin/search`, service-role only             |
 
 ## Lib Utilities (`/lib/`)
 
@@ -432,7 +458,7 @@ type Order = Omit<Tables["orders"]["Row"], "items"> & { items: OrderItem[] };
 | `cn.ts`                   | `cn(...classes)` — clsx + tailwind-merge                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `cached-queries.ts`       | ISR-cached wrappers via `unstable_cache()`                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `auth.ts`                 | `requireAuth()` — server-side auth guard, redirects to `/auth`                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `constants.ts`            | `SITE_URL`/`LEGACY_SITE_URL`/`SPECIALS_BASE_URL`, `LABEL_MAP` (badge text/color for `new`/`sale`), `ORDER_STATUS` (label/color), `countsAsPurchase()` / `purchaseCountDelta()` (which statuses move `purchase_count`, and by how much), the delivery tariff: `DELIVERY_OPTIONS`, `FREE_DELIVERY_THRESHOLD`, `getDeliveryCost()`, `deliveryFreeNote()`, and `MIN_ORDER_TOTAL` (the smallest basket checkout accepts)                                                                                   |
+| `constants.ts`            | `SITE_URL`/`SPECIALS_BASE_URL`, `LABEL_MAP` (badge text/color for `new`/`sale`), `ORDER_STATUS` (label/color), `countsAsPurchase()` / `purchaseCountDelta()` (which statuses move `purchase_count`, and by how much), the delivery tariff: `DELIVERY_OPTIONS`, `FREE_DELIVERY_THRESHOLD`, `getDeliveryCost()`, `deliveryFreeNote()`, and `MIN_ORDER_TOTAL` (the smallest basket checkout accepts)                                                                                                     |
 | `page-params.ts`          | `parsePage()`, `parseSortParam()`, `parseBrandIds()`, `parsePriceRange()` — URL helpers, and the single declaration of `SortValue`. An inverted `?price_min=500&price_max=100` drops **both** bounds rather than swapping them, so the filter UI never shows a range the customer did not type. `MAX_PAGE` is 500, not a runaway guard: every distinct `?page=` mints an ISR **and** a Data Cache entry (see "Cache budget"), and a page past the end 404s rather than serving an indexable empty 200 |
 | `price-filter.ts`         | `filterByPrice()`, `sortProducts()`, `applyProductFilters()` (price, brands and characteristics), `filterCategorySections()`, `priceBounds()` — the storefront's sort and price filter, as pure array operations so the server and the client can apply the identical transform (`tests/price-filter.test.ts`)                                                                                                                                                                                        |
 | `section-scroll.ts`       | Module-level singleton: `registerSectionScroller` / `scrollToSection` — lets `SubcategoryFilter` imperatively scroll `VirtualCategoryContent` without prop drilling                                                                                                                                                                                                                                                                                                                                   |
@@ -456,6 +482,10 @@ type Order = Omit<Tables["orders"]["Row"], "items"> & { items: OrderItem[] };
 | `csp.ts`                  | `buildContentSecurityPolicy()` — the CSP `next.config.ts` serves, assembled at **build** time from `NEXT_PUBLIC_SUPABASE_URL` (see the security-headers note below)                                                                                                                                                                                                                                                                                                                                   |
 | `text.ts`                 | `CONTACT_LIMITS`, `normalizeText()` — the caps on the customer contact fields, shared by checkout and the profile form, because a server action's argument types are erased at runtime                                                                                                                                                                                                                                                                                                                |
 | `whatsapp.ts`             | `toWhatsAppNumber()`, `whatsAppLink()`, `orderStatusMessage()` — prefilled `wa.me` links for the admin order list; nothing is sent automatically (see "WhatsApp" below)                                                                                                                                                                                                                                                                                                                               |
+| `assistant.ts`            | Assistant limits and pure rules: `cleanTurns()`, `shownIds()`, `faqText()`, `shopFacts()` (`tests/assistant.test.ts`)                                                                                                                                                                                                                                                                                                                                                                                 |
+| `assistant-ai.ts`         | `answerChat()` — the chat's model call, its two product tools and structured reply                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `shopping-list*.ts`       | List to cart: `shopping-list.ts` (types, limits), `-ai.ts` (model calls), `-match.ts` (the three steps)                                                                                                                                                                                                                                                                                                                                                                                               |
+| `product-draft*.ts`       | «Сгенерировать ИИ»: `product-draft-ai.ts` (model call), `product-draft.ts` (description template, brand and characteristic matching)                                                                                                                                                                                                                                                                                                                                                                  |
 
 ### Cached Queries (ISR tags & TTLs)
 
@@ -530,13 +560,14 @@ still has four neighbours to show. The rendered result is identical to the old q
 
 ## Server Actions
 
-| file                            | actions                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `app/checkout/actions.ts`       | `quoteOrder()` — re-derives item prices and the delivery charge server-side for the form; `createOrder()` — inserts via service-role client so guest (unauthenticated) checkout is allowed, deletes the ordered products from the server-side cart (only those — unticked lines stay) and emails the admin with a PDF invoice. It does **not** touch `purchase_count`: that follows the order's status, from `updateOrderStatus`                                                                                                                                                                                                                                                           |
-| `app/profile/actions.ts`        | `saveProfile()`, `editReview()` — правка своего отзыва, всегда возвращающая его на модерацию                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `app/brands/[brand]/actions.ts` | `loadMoreBrandProducts()` — cached, paginated, backs the infinite-scroll brand page                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `app/order/[token]/actions.ts`  | `claimOrder()` — привязать гостевой заказ к аккаунту по кнопке (см. «Product reviews»); GET страницы ничего не меняет                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `app/admin/actions.ts`          | `upsertProduct()`, `deleteProduct()`, `bulkUpdateProducts()`, `uploadProductImage()`, `upsertCategory()`, `deleteCategory()`, `uploadCategoryImage()`, `reorderSubcategories()`, `upsertBrand()`, `deleteBrand()`, `upsertBanner()`, `deleteBanner()`, `uploadBannerImage()`, `reorderBanners()`, `updateOrderStatus()`, `updateOrderItems()`, `updateOrderDelivery()`, `getRepeatDraft()`, `createRepeatOrder()`, `downloadInvoice()`, `getPaymentInvoiceDraft()`, `createPaymentInvoice()`, `resendOrderNotification()`, `setUserRole()` — all gated by `assertAdmin()` and run through a service-role client. Writes copy an explicit column list (`pick()`), never the client's object |
+| file                            | actions                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `app/checkout/actions.ts`       | `quoteOrder()` — re-derives item prices and the delivery charge server-side for the form; `createOrder()` — inserts via service-role client so guest (unauthenticated) checkout is allowed, deletes the ordered products from the server-side cart (only those — unticked lines stay) and emails the admin with a PDF invoice. It does **not** touch `purchase_count`: that follows the order's status, from `updateOrderStatus`                                                                                                                                                                                                                                                                                                                 |
+| `app/profile/actions.ts`        | `saveProfile()`, `editReview()` — правка своего отзыва, всегда возвращающая его на модерацию                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `app/brands/[brand]/actions.ts` | `loadMoreBrandProducts()` — cached, paginated, backs the infinite-scroll brand page                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `app/order/[token]/actions.ts`  | `claimOrder()` — привязать гостевой заказ к аккаунту по кнопке (см. «Product reviews»); GET страницы ничего не меняет                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `app/assistant/actions.ts`      | `askAssistant()`, `sendAssistantPhoto()`, `searchByPhoto()` — public, rate limited, fail closed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `app/admin/actions.ts`          | `upsertProduct()`, `deleteProduct()`, `bulkUpdateProducts()`, `uploadProductImage()`, `upsertCategory()`, `deleteCategory()`, `uploadCategoryImage()`, `reorderSubcategories()`, `upsertBrand()`, `deleteBrand()`, `upsertBanner()`, `deleteBanner()`, `uploadBannerImage()`, `reorderBanners()`, `updateOrderStatus()`, `updateOrderItems()`, `updateOrderDelivery()`, `getRepeatDraft()`, `createRepeatOrder()`, `downloadInvoice()`, `getPaymentInvoiceDraft()`, `createPaymentInvoice()`, `resendOrderNotification()`, `setUserRole()`, `saveFaq()`, `deleteFaq()`, `generateProductDraft()` — all gated by `assertAdmin()` and run through a service-role client. Writes copy an explicit column list (`pick()`), never the client's object |
 
 ## Auth
 
@@ -544,7 +575,7 @@ still has four neighbours to show. The rendered result is identical to the old q
 - **Methods:** Email/password + Google OAuth
 - **Email flow:** sign up → email OTP → `/auth/confirm` route → redirect
 - **OAuth flow:** Google PKCE → `/auth/confirm` code exchange
-- **Roles:** `app_metadata.role` is `"admin"`, `"superadmin"` or absent — `lib/roles.ts` (`adminRole()`, `isSuperAdmin()`) is the only place that reads it. Both open the admin area; `superadmin` additionally sees `/admin/users` and is the only role that can hand out access. Only the service role can write the key, so nothing a user controls grants either.
+- **Roles:** `app_metadata.role` is `"admin"`, `"superadmin"` or absent — `lib/roles.ts` (`adminRole()`, `isSuperAdmin()`) is the only place that reads it. Both open the admin area; `superadmin` additionally sees `/admin/users` and `/admin/feedback` and is the only role that can hand out access. Only the service role can write the key, so nothing a user controls grants either.
 - **The super-admin is set by hand in Supabase, never by the app.** `setUserRole()` only ever writes `"admin"` (or deletes the key) and refuses any account that already holds `"superadmin"` — that is what makes the owner's account impossible to demote from the UI. To appoint or move it, in the Supabase SQL editor:
 
   ```sql
@@ -598,7 +629,9 @@ SMTP_HOST                       # mail.aloe.kg — order notifications to the ad
 SMTP_PORT
 SMTP_USER
 SMTP_PASS
-ANTHROPIC_API_KEY               # server-only, Claude API: assistant, shopping list, photo search; prepaid
+ANTHROPIC_API_KEY               # server-only, Claude API: assistant, shopping list, photo search,
+                                # product drafts; prepaid, set for Production on Vercel
+INVOICE_SELLER_*                # NAME, INN, BANK, BIK, ACCOUNT — printed on payment invoices
 ADMIN_NOTIFICATION_EMAIL        # recipient; unset → notifications are skipped, not failed.
                                 # On staging and locally this MUST be a test inbox — it is the
                                 # owner's real address on production.
@@ -636,8 +669,7 @@ Supabase project rather than a domain: the four fixed `/catalog` tiles live unde
 `categories/specials/` in production's bucket, which the catalogue seed does not copy. Deriving it
 from `NEXT_PUBLIC_SUPABASE_URL` would leave staging with four broken tiles and gain nothing.
 
-The old store stays reachable at `LEGACY_SITE_URL` (`https://old.aloe.kg`), linked from the footer
-with `rel="nofollow"`; old JoomShopping product URLs on the main domain are 301d to `/product/[id]`
+The old store is still at `https://old.aloe.kg` as an archive, no longer linked from the site; old JoomShopping product URLs on the main domain are 301d to `/product/[id]`
 by `app/catalog/product/view/[...path]/route.ts`. Those redirects send a **relative** `Location`
 (`lib/legacy-redirect.ts`, `redirects()` in `next.config.ts`), so they land on whichever host was asked — production,
 staging or localhost. An absolute one would be wrong either way: built from `SITE_URL` it bounces
@@ -880,7 +912,10 @@ it says a person is needed. The conversation lives in the browser and is stored 
 untrusted: `cleanTurns()` cuts it to the last 12 turns. The shop writes its own answers in
 `/admin/faq` (table `faq`, service role only, at most 60); the active ones that have an answer are read on every question (the questions were seeded blank),
 so an edit applies at once. Delivery tariffs still come from `shopFacts()`. 20 questions per 10 minutes per address and
-500 a day for the shop, failing closed; neither applies under `next dev`. The rules are tested in
+500 a day for the shop, failing closed; neither applies under `next dev`. On Haiku 5.5 a chat answer
+costs about $0.001, a six-line list $0.0015, a photo search under $0.001 and a product draft $0.002
+(measured 2026-12-26). When the prepaid balance runs out all four stop and the shop itself works on.
+`/shopping-list`, the page the list had before, redirects to `/catalog`. The rules are tested in
 `tests/assistant.test.ts`.
 
 **Drafting a product from photos.** «Сгенерировать ИИ» in the product drawer (`AiFillButton` →
@@ -902,9 +937,18 @@ Ten per 10 minutes per address, under the same daily cap as the chat. Neither li
 flush on it (`z-41`, so they cover its border and read as one block). The cart also ends in a total with
 its own button, and its sticky bar is hidden once that has been scrolled to.
 
+**The admin is used from a phone too.** In the product list the edit and delete buttons share the
+price line, so the name and the variants badge get the whole row. An order card is one column on a
+phone and two from `lg`, with its actions two to a row. Selects share one chevron
+(`app/globals.css`).
+
 **Admin list pages** (products/categories/brands/orders) share `useAdminListNav()` (syncs filters to the URL query string, resets pagination on filter change) and `useDebouncedSearch()` (debounces search input before triggering navigation).
 
 **Drag-to-reorder** for admin categories and banners shares one hook, `useDragReorder()` — tracks drag/drop indices per group and hands back a reordered array; the caller persists the new `sort_order` via a server action (`reorderSubcategories()` / `reorderBanners()`).
+
+**New Year decorations** (`components/Holiday.tsx` and the end of `app/globals.css`): a hat on the logo
+and CSS snowflakes inside the header only, plus the category row from `md` (none with reduced motion), until `HOLIDAY_END`. The date is checked in the
+browser, so they disappear without a deploy; move it forward to bring them back.
 
 **One sheet component.** `components/Sheet.tsx` is the bottom sheet on a phone and the centred dialog from `md` up, with the scroll lock, focus trap, `Esc` handling and the enter/exit animation in one place. It renders through a **portal into `document.body`**, which is load-bearing rather than tidy: `z-50` only ranks it against its siblings inside the nearest stacking context, and a `position: sticky` ancestor carrying a `z-index` creates one — so a sheet opened from the category page's sticky subcategory bar (`z-10`) was trapped under `MobileBottomNav` at `z-40`, which drew its icons across the open panel. The portal is the only fix that keeps working wherever a caller mounts it, and it is why the component renders nothing until `useIsClient` flips. Its content also carries `safe-area-pb`, since the panel is flush with the bottom edge on a phone. The header row overlays the scrolling content rather than sitting above it, which is what pins the close button as the panel scrolls — so a title belongs on that line, and `heading` puts it there. A caller passes `heading` **or** `label` and the type enforces it: `heading` names the dialog itself, while `label` is the hidden name for a panel carrying its own title inside, which the quick view and the sign-in sheet do; `ProductModal` and `AuthModal` are thin wrappers over it. Mounted means open — the panel animates in on mount and out through its own `close()`, and `onClose` runs only after the exit, which is what lets the quick view defer `router.back()` until the sheet is off screen. `requestClose` is for dismissing it from outside (the sign-in sheet closes itself once the session lands) rather than unmounting it mid-animation. It transitions `translate`/`scale`, **not** `transform`: Tailwind 4 compiles those utilities to the standalone CSS properties, so a `transition-[transform,…]` names a property nothing animates and the sheet appears without moving.
 
@@ -1292,6 +1336,9 @@ npm run seed:stage:orders  # dry-run mock accounts + orders on staging; --execut
 ```
 
 ### Schema changes
+
+Supabase CLI 3 pushes to the **local** database unless told otherwise, hence the `--remote` in both
+`db:push:*` scripts.
 
 ```bash
 npm run db:push:stage                   # rehearse on staging first

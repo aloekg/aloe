@@ -111,3 +111,94 @@ select:not([multiple]) {
 .animate-banner-progress {
   animation: banner-progress 4s linear forwards;
 }
+
+/* New Year decorations (components/Holiday.tsx). */
+/* The hat tips every few seconds. */
+.santa-hat {
+  transform-origin: 40% 90%;
+  animation: hat-wobble 4s ease-in-out infinite;
+}
+@keyframes hat-wobble {
+  0%,
+  70%,
+  100% {
+    transform: none;
+  }
+  76% {
+    transform: rotate(-14deg) translateY(-2px);
+  }
+  84% {
+    transform: rotate(10deg);
+  }
+  92% {
+    transform: rotate(-5deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .santa-hat {
+    animation: none;
+  }
+}
+
+/* Light blue, because white snow would not show on a white page. */
+.snow-column {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  display: block;
+  animation: snow-fall linear infinite;
+}
+.snowflake {
+  display: block;
+  animation:
+    snow-sway ease-in-out infinite,
+    snow-spin linear infinite;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2360a5fa' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 12V2M9 3.5l3 3 3-3' transform='rotate(0 12 12)'/%3E%3Cpath d='M12 12V2M9 3.5l3 3 3-3' transform='rotate(60 12 12)'/%3E%3Cpath d='M12 12V2M9 3.5l3 3 3-3' transform='rotate(120 12 12)'/%3E%3Cpath d='M12 12V2M9 3.5l3 3 3-3' transform='rotate(180 12 12)'/%3E%3Cpath d='M12 12V2M9 3.5l3 3 3-3' transform='rotate(240 12 12)'/%3E%3Cpath d='M12 12V2M9 3.5l3 3 3-3' transform='rotate(300 12 12)'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.snowflake.kind-1 {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2360a5fa' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='rotate(0 12 12)'%3E%3Cpath d='M12 12V2M9.5 3.5l2.5 2.5 2.5-2.5M8.5 6.5l3.5 3 3.5-3'/%3E%3C/g%3E%3Cg transform='rotate(60 12 12)'%3E%3Cpath d='M12 12V2M9.5 3.5l2.5 2.5 2.5-2.5M8.5 6.5l3.5 3 3.5-3'/%3E%3C/g%3E%3Cg transform='rotate(120 12 12)'%3E%3Cpath d='M12 12V2M9.5 3.5l2.5 2.5 2.5-2.5M8.5 6.5l3.5 3 3.5-3'/%3E%3C/g%3E%3Cg transform='rotate(180 12 12)'%3E%3Cpath d='M12 12V2M9.5 3.5l2.5 2.5 2.5-2.5M8.5 6.5l3.5 3 3.5-3'/%3E%3C/g%3E%3Cg transform='rotate(240 12 12)'%3E%3Cpath d='M12 12V2M9.5 3.5l2.5 2.5 2.5-2.5M8.5 6.5l3.5 3 3.5-3'/%3E%3C/g%3E%3Cg transform='rotate(300 12 12)'%3E%3Cpath d='M12 12V2M9.5 3.5l2.5 2.5 2.5-2.5M8.5 6.5l3.5 3 3.5-3'/%3E%3C/g%3E%3C/svg%3E");
+}
+.snowflake.kind-2 {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2360a5fa' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='rotate(0 12 12)'%3E%3Cpath d='M12 8V3.5M12 8l3.5 2'/%3E%3Ccircle cx='12' cy='2.5' r='1'/%3E%3C/g%3E%3Cg transform='rotate(60 12 12)'%3E%3Cpath d='M12 8V3.5M12 8l3.5 2'/%3E%3Ccircle cx='12' cy='2.5' r='1'/%3E%3C/g%3E%3Cg transform='rotate(120 12 12)'%3E%3Cpath d='M12 8V3.5M12 8l3.5 2'/%3E%3Ccircle cx='12' cy='2.5' r='1'/%3E%3C/g%3E%3Cg transform='rotate(180 12 12)'%3E%3Cpath d='M12 8V3.5M12 8l3.5 2'/%3E%3Ccircle cx='12' cy='2.5' r='1'/%3E%3C/g%3E%3Cg transform='rotate(240 12 12)'%3E%3Cpath d='M12 8V3.5M12 8l3.5 2'/%3E%3Ccircle cx='12' cy='2.5' r='1'/%3E%3C/g%3E%3Cg transform='rotate(300 12 12)'%3E%3Cpath d='M12 8V3.5M12 8l3.5 2'/%3E%3Ccircle cx='12' cy='2.5' r='1'/%3E%3C/g%3E%3C/svg%3E");
+}
+.snowflake.kind-3 {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2360a5fa' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='rotate(0 12 12)'%3E%3Cpath d='M12 12V6M12 2l2 2-2 2-2-2z'/%3E%3C/g%3E%3Cg transform='rotate(60 12 12)'%3E%3Cpath d='M12 12V6M12 2l2 2-2 2-2-2z'/%3E%3C/g%3E%3Cg transform='rotate(120 12 12)'%3E%3Cpath d='M12 12V6M12 2l2 2-2 2-2-2z'/%3E%3C/g%3E%3Cg transform='rotate(180 12 12)'%3E%3Cpath d='M12 12V6M12 2l2 2-2 2-2-2z'/%3E%3C/g%3E%3Cg transform='rotate(240 12 12)'%3E%3Cpath d='M12 12V6M12 2l2 2-2 2-2-2z'/%3E%3C/g%3E%3Cg transform='rotate(300 12 12)'%3E%3Cpath d='M12 12V6M12 2l2 2-2 2-2-2z'/%3E%3C/g%3E%3C/svg%3E");
+}
+.snowflake.kind-4 {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2360a5fa' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='rotate(0 12 12)'%3E%3Cpath d='M12 12V2'/%3E%3Cpath d='M12 12V7' transform='rotate(30 12 12)'/%3E%3C/g%3E%3Cg transform='rotate(60 12 12)'%3E%3Cpath d='M12 12V2'/%3E%3Cpath d='M12 12V7' transform='rotate(30 12 12)'/%3E%3C/g%3E%3Cg transform='rotate(120 12 12)'%3E%3Cpath d='M12 12V2'/%3E%3Cpath d='M12 12V7' transform='rotate(30 12 12)'/%3E%3C/g%3E%3Cg transform='rotate(180 12 12)'%3E%3Cpath d='M12 12V2'/%3E%3Cpath d='M12 12V7' transform='rotate(30 12 12)'/%3E%3C/g%3E%3Cg transform='rotate(240 12 12)'%3E%3Cpath d='M12 12V2'/%3E%3Cpath d='M12 12V7' transform='rotate(30 12 12)'/%3E%3C/g%3E%3Cg transform='rotate(300 12 12)'%3E%3Cpath d='M12 12V2'/%3E%3Cpath d='M12 12V7' transform='rotate(30 12 12)'/%3E%3C/g%3E%3C/svg%3E");
+}
+@keyframes snow-sway {
+  from {
+    translate: calc(var(--sway) * -1) 0;
+  }
+  to {
+    translate: var(--sway) 0;
+  }
+}
+@keyframes snow-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+/* A steady fall with a light wind, melting near the bottom, then unseen until the next one. */
+@keyframes snow-fall {
+  0% {
+    transform: translate3d(0, -20px, 0);
+    opacity: 0;
+  }
+  4% {
+    opacity: 1;
+  }
+  40% {
+    opacity: 1;
+  }
+  65% {
+    opacity: 0;
+    transform: translate3d(24px, 100%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(24px, 100%, 0);
+  }
+}

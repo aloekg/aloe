@@ -1,7 +1,5 @@
 export const SITE_URL = "https://aloe.kg";
 
-export const LEGACY_SITE_URL = "https://old.aloe.kg";
-
 // Pinned to production's storage on purpose: staging reads these tiles from production's bucket.
 export const SPECIALS_BASE_URL =
   "https://ukgtmxzpzprmoutqskgq.supabase.co/storage/v1/object/public/categories/specials";
@@ -21,6 +19,9 @@ export const LABEL_MAP = {
 export const FREE_DELIVERY_THRESHOLD = 10000;
 
 export const MIN_ORDER_TOTAL = 500;
+
+// How many best sellers /popular lists: four full pages of 24.
+export const POPULAR_LIMIT = 96;
 
 export const DELIVERY_OPTIONS = [
   {

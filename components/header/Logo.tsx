@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { cn } from "@/lib/cn";
+import { SantaHat } from "../Holiday";
 
 function LogoIcon() {
   return (
@@ -96,10 +97,11 @@ export default function Logo({ withIcon, className }: { withIcon?: boolean; clas
     <Link href="/" className={cn("flex items-center gap-2 shrink-0", className)}>
       {withIcon ? <LogoIcon /> : null}
       <span
-        className="text-2xl lg:text-3xl leading-none"
+        className="relative text-2xl lg:text-3xl leading-none"
         style={{ fontFamily: "var(--font-lobster), cursive", color: "#2A9540" }}
       >
         Алоэ
+        <SantaHat />
       </span>
     </Link>
   );
