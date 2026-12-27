@@ -59,10 +59,11 @@ export default function AssistantWidget() {
       {opened && (
         <div hidden={!open}>
           <div className="fixed inset-0 z-50 bg-black/40 md:hidden" onClick={close} aria-hidden />
+          {/* The white tail below: with the keyboard up iOS lifts the sheet, and the page showed under it. */}
           <section
             id="assistant-widget"
             aria-label="Помощник"
-            className="fixed inset-x-0 bottom-0 z-50 flex h-[85dvh] flex-col rounded-t-2xl bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl animate-slide-up md:inset-x-auto md:right-6 md:bottom-24 md:z-40 md:h-[36rem] md:max-h-[calc(100dvh-8rem)] md:w-96 md:rounded-2xl md:border md:border-gray-200 md:pb-0"
+            className="fixed inset-x-0 bottom-0 z-50 flex h-[85dvh] flex-col rounded-t-2xl bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl animate-slide-up after:absolute after:inset-x-0 after:top-full after:h-dvh after:bg-white md:after:hidden md:inset-x-auto md:right-6 md:bottom-24 md:z-40 md:h-[36rem] md:max-h-[calc(100dvh-8rem)] md:w-96 md:rounded-2xl md:border md:border-gray-200 md:pb-0"
           >
             <div className="flex items-center justify-between gap-2 border-b border-gray-100 px-4 py-3">
               <h2 className="font-semibold">Помощник</h2>
