@@ -123,7 +123,8 @@ export default async function ProductModalPage({ params }: { params: Promise<{ i
         </div>
       </div>
 
-      <div className="sm:hidden sticky bottom-0 z-10 bg-white border-t border-gray-200 px-4 py-3 rounded-b-2xl shadow-[0_-4px_12px_rgba(0,0,0,0.08)]">
+      {/* The sheet pads its bottom, and the text scrolled through that gap: the bar paints it. */}
+      <div className="sm:hidden sticky bottom-0 z-10 bg-white border-t border-gray-200 px-4 py-3 shadow-[0_-4px_12px_rgba(0,0,0,0.08)] after:absolute after:inset-x-0 after:top-full after:h-[calc(env(safe-area-inset-bottom)+0.5rem)] after:bg-white">
         <div className="flex items-center justify-between gap-3">
           <div className="grow flex flex-col leading-tight shrink-0">
             <span className="text-lg font-bold whitespace-nowrap">

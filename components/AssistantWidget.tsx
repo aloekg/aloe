@@ -5,6 +5,7 @@ import { Sparkles, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
+import { useFitAboveKeyboard } from "@/hooks/useFitAboveKeyboard";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/cn";
 import AssistantAnnouncement, { forgetAnnouncement } from "./AssistantAnnouncement";
@@ -25,9 +26,12 @@ export default function AssistantWidget() {
   // Stays mounted once opened, so closing it does not lose the conversation.
   const [opened, setOpened] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const sheetRef = useRef<HTMLElement>(null);
   // Only the phone's sheet covers the page, so only it stops the page from scrolling.
   const phone = useMediaQuery("(max-width: 767px)");
-  useBodyScrollLock(open && phone && !HIDDEN.some((p) => pathname.startsWith(p)));
+  const covering = open && phone && !HIDDEN.some((p) => pathname.startsWith(p));
+  useBodyScrollLock(covering);
+  useFitAboveKeyboard(sheetRef, covering);
 
   useEffect(() => {
     if (!open) return;
@@ -60,6 +64,7 @@ export default function AssistantWidget() {
         <div hidden={!open}>
           <div className="fixed inset-0 z-50 bg-black/40 md:hidden" onClick={close} aria-hidden />
           <section
+            ref={sheetRef}
             id="assistant-widget"
             aria-label="Помощник"
             className="fixed inset-x-0 bottom-0 z-50 flex h-[85dvh] flex-col rounded-t-2xl bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl animate-slide-up md:inset-x-auto md:right-6 md:bottom-24 md:z-40 md:h-[36rem] md:max-h-[calc(100dvh-8rem)] md:w-96 md:rounded-2xl md:border md:border-gray-200 md:pb-0"
