@@ -928,6 +928,10 @@ the chat says that questions are saved. Questions refused by a rate limit and th
 photo search are not logged. The page shows 30 days (`lib/assistant-log.ts`,
 `tests/assistant-log.test.ts`).
 
+**Announcing it** (`AssistantAnnouncement`): a sheet with what the assistant can do, once per device
+(`assistant-announced` in localStorage), 4s after a page opens, until 2027-02-01. Not where the
+button is hidden, not over another window, and not for someone who has already opened the chat.
+
 **Drafting a product from photos.** «Сгенерировать ИИ» in the product drawer (`AiFillButton` →
 `generateProductDraft`, `lib/product-draft-ai.ts`) sends the product's photo, and up to three of its
 label that are not stored, and gets back the name, description, characteristics, category, brand and

@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/cn";
+import AssistantAnnouncement, { forgetAnnouncement } from "./AssistantAnnouncement";
 import Button from "./Button";
 
 // On every page, and opened by few: its code is loaded on the first press.
@@ -45,9 +46,16 @@ export default function AssistantWidget() {
   // the path too, and the conversation must survive it.
   const onProduct = pathname.startsWith("/product/");
   const close = () => setOpen(false);
+  const show = () => {
+    setOpen(true);
+    setOpened(true);
+    forgetAnnouncement();
+  };
 
   return (
     <div>
+      {/* Not where the button is hidden: the news points at it. */}
+      <AssistantAnnouncement allowed={!opened && !onProduct} onTry={show} />
       {opened && (
         <div hidden={!open}>
           <div className="fixed inset-0 z-50 bg-black/40 md:hidden" onClick={close} aria-hidden />
@@ -69,10 +77,7 @@ export default function AssistantWidget() {
       <button
         ref={triggerRef}
         type="button"
-        onClick={() => {
-          setOpen(!open);
-          setOpened(true);
-        }}
+        onClick={() => (open ? close() : show())}
         aria-expanded={open}
         aria-controls={opened ? "assistant-widget" : undefined}
         aria-label="Помощник"
