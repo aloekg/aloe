@@ -1,11 +1,15 @@
 "use server";
 
-import { cleanTurns, MAX_SHOWN, type AssistantReply } from "@/lib/assistant";
+import { after } from "next/server";
+import { cleanTurns, MAX_SHOWN, type AssistantReply, type ChatTurn } from "@/lib/assistant";
 import { answerChat } from "@/lib/assistant-ai";
+import { logEntry, type ChatKind } from "@/lib/assistant-log";
 import { rateLimit } from "@/lib/rate-limit";
 import { NO_PRODUCTS_IN_LIST, type PhotoResult } from "@/lib/shopping-list";
 import { boughtBy, findByPhoto, matchList, readForm } from "@/lib/shopping-list-match";
+import { createAdminClient } from "@/lib/supabase-admin";
 import { createClient } from "@/lib/supabase-server";
+import { recordChat } from "@/services/assistant-log.service";
 
 const FAILED = "Не получилось ответить, попробуйте еще раз";
 const BUSY = "Слишком много вопросов, попробуйте позже";
@@ -20,12 +24,25 @@ async function withinLimits(bucket = "assistant", perTenMinutes = 20) {
   return all.allowed;
 }
 
-export async function askAssistant(conversation: unknown): Promise<AssistantReply> {
+// Written after the reply has gone, so that the customer never waits for it.
+function keep(chatId: unknown, question: string, reply: AssistantReply, kind?: ChatKind) {
+  const entry = logEntry(chatId, question, reply);
+  if (entry) after(() => recordChat(createAdminClient(), { ...entry, kind: kind ?? entry.kind }));
+}
+
+export async function askAssistant(conversation: unknown, chatId?: unknown): Promise<AssistantReply> {
   const turns = cleanTurns(conversation);
   if (!turns) return { ok: false, error: "Напишите вопрос" };
   if (!process.env.ANTHROPIC_API_KEY) return { ok: false, error: "Помощник пока не подключен" };
   if (!(await withinLimits())) return { ok: false, error: BUSY };
 
+  const question = turns.at(-1)!.text;
+  const reply = await answer(turns, question);
+  keep(chatId, question, reply);
+  return reply;
+}
+
+async function answer(turns: ChatTurn[], question: string): Promise<AssistantReply> {
   try {
     const supabase = await createClient();
     const { isList, ...reply } = await answerChat(supabase, turns);
@@ -35,7 +52,7 @@ export async function askAssistant(conversation: unknown): Promise<AssistantRepl
       data: { user },
     } = await supabase.auth.getUser();
     const bought = user ? await boughtBy(supabase, user.id) : undefined;
-    const list = await matchList(supabase, { text: turns.at(-1)!.text }, bought);
+    const list = await matchList(supabase, { text: question }, bought);
     // The model's own words about a list only get in the way of what was found.
     return list.ok ? { ...reply, answer: LIST_ANSWER, products: [], lines: list.lines } : list;
   } catch (e) {
@@ -52,6 +69,13 @@ export async function sendAssistantPhoto(form: FormData): Promise<AssistantReply
   if (!photo) return { ok: false, error: "Добавьте фото" };
   if (!(await withinLimits())) return { ok: false, error: BUSY };
 
+  const reply = await answerPhoto(photo);
+  // The photo itself is not kept.
+  keep(form.get("chat"), "Фото", reply, "photo");
+  return reply;
+}
+
+async function answerPhoto(photo: NonNullable<Parameters<typeof findByPhoto>[1]>): Promise<AssistantReply> {
   const supabase = await createClient();
   const list = await matchList(supabase, { text: "", photo });
   const reply = { ok: true, askManager: false } as const;

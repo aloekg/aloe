@@ -18,7 +18,7 @@
 ├── components/             # ~40 shared components + components/header/ (barrel: components/index.ts)
 ├── hooks/                  # Custom React hooks
 ├── lib/                    # Supabase clients, caching, utilities
-├── services/               # Data access layer (13 domain modules)
+├── services/               # Data access layer (14 domain modules)
 ├── store/                  # Zustand stores (cart, favorites, toast)
 ├── types/                  # TypeScript type definitions (index.ts) + generated database.ts
 ├── tests/                  # Vitest unit tests (pure helpers only — no DB, no DOM)
@@ -66,6 +66,7 @@
 /admin/reviews              # Модерация отзывов (pending / approved / rejected)
 /admin/banners              # Banner carousel management (desktop/mobile tabs)
 /admin/feedback             # Что покупатели думают о самом сайте (role: superadmin only)
+/admin/assistant            # Что пишут помощнику и что он отвечает (role: superadmin only)
 /admin/faq                  # Ответы на частые вопросы, их читает помощник
 /admin/users                # Accounts list; grant/revoke the admin role (role: superadmin only)
 
@@ -432,21 +433,22 @@ type Order = Omit<Tables["orders"]["Row"], "items"> & { items: OrderItem[] };
 
 ## Services (`/services/`)
 
-| file                    | purpose                                                                                  |
-| ----------------------- | ---------------------------------------------------------------------------------------- |
-| `product.service.ts`    | Product CRUD, label/category/brand queries, search, autocomplete, admin listing          |
-| `brand.service.ts`      | Brand queries (public + admin)                                                           |
-| `category.service.ts`   | Category tree queries (public + admin, ordered by `sort_order`)                          |
-| `order.service.ts`      | Order creation & listing, admin listing + status counts                                  |
-| `profile.service.ts`    | User profile read/write                                                                  |
-| `cart.service.ts`       | DB cart sync (auth users): load/upsert/delete/clear/reconcile                            |
-| `favorites.service.ts`  | DB favorites sync (auth users): load ids, add/remove, full product list                  |
-| `banner.service.ts`     | Banner queries, split by `type` (`desktop`/`mobile`)                                     |
-| `user.service.ts`       | Account list for the admin — Auth admin API + `profiles`, service-role only              |
-| `analytics.service.ts`  | Rows the admin dashboard aggregates — orders, customer history, catalogue, favorites     |
-| `review.service.ts`     | Отзывы: публичные по товару, очередь модерации, разбор токена, привязка гостевого заказа |
-| `faq.service.ts`        | Ответы на частые вопросы: все для админки, заполненные и включенные для помощника        |
-| `search-log.service.ts` | Запись поисковых запросов и их чтение для `/admin/search`, service-role only             |
+| file                       | purpose                                                                                  |
+| -------------------------- | ---------------------------------------------------------------------------------------- |
+| `product.service.ts`       | Product CRUD, label/category/brand queries, search, autocomplete, admin listing          |
+| `brand.service.ts`         | Brand queries (public + admin)                                                           |
+| `category.service.ts`      | Category tree queries (public + admin, ordered by `sort_order`)                          |
+| `order.service.ts`         | Order creation & listing, admin listing + status counts                                  |
+| `profile.service.ts`       | User profile read/write                                                                  |
+| `cart.service.ts`          | DB cart sync (auth users): load/upsert/delete/clear/reconcile                            |
+| `favorites.service.ts`     | DB favorites sync (auth users): load ids, add/remove, full product list                  |
+| `banner.service.ts`        | Banner queries, split by `type` (`desktop`/`mobile`)                                     |
+| `user.service.ts`          | Account list for the admin — Auth admin API + `profiles`, service-role only              |
+| `analytics.service.ts`     | Rows the admin dashboard aggregates — orders, customer history, catalogue, favorites     |
+| `review.service.ts`        | Отзывы: публичные по товару, очередь модерации, разбор токена, привязка гостевого заказа |
+| `faq.service.ts`           | Ответы на частые вопросы: все для админки, заполненные и включенные для помощника        |
+| `assistant-log.service.ts` | Запись переписки с помощником и ее чтение для `/admin/assistant`, service-role only      |
+| `search-log.service.ts`    | Запись поисковых запросов и их чтение для `/admin/search`, service-role only             |
 
 ## Lib Utilities (`/lib/`)
 
@@ -908,15 +910,23 @@ whose own bar is there. The chat (`askAssistant` → `lib/assistant-ai.ts`, Clau
 and reads published products through two tools and answers about ordering from `shopFacts()`
 (`lib/assistant.ts`), whose wording follows `DeliveryContent` — change both together. Its product
 cards are only ids the tools returned (`shownIds()`), and a «Написать в WhatsApp» button appears when
-it says a person is needed. The conversation lives in the browser and is stored nowhere, so it arrives
+it says a person is needed. The conversation lives in the browser, so it arrives
 untrusted: `cleanTurns()` cuts it to the last 12 turns. The shop writes its own answers in
 `/admin/faq` (table `faq`, service role only, at most 60); the active ones that have an answer are read on every question (the questions were seeded blank),
-so an edit applies at once. Delivery tariffs still come from `shopFacts()`. 20 questions per 10 minutes per address and
+so an edit applies at once. Questions and answers are logged (below). Delivery tariffs still come from `shopFacts()`. 20 questions per 10 minutes per address and
 500 a day for the shop, failing closed; neither applies under `next dev`. On Haiku 5.5 a chat answer
 costs about $0.001, a six-line list $0.0015, a photo search under $0.001 and a product draft $0.002
 (measured 2026-12-26). When the prepaid balance runs out all four stop and the shop itself works on.
 `/shopping-list`, the page the list had before, redirects to `/catalog`. The rules are tested in
 `tests/assistant.test.ts`.
+
+**Chat log** (`/admin/assistant`, «Чат ИИ», super-admin only). After a reply has gone, the question,
+the answer, the names of the products shown, the list lines nothing was found for and whether it
+failed or sent the customer to WhatsApp are written to `assistant_log` (service role only). No user,
+IP or photo; `chat_id` is a random id of one open chat; `maskContacts()` cuts phones and emails, and
+the chat says that questions are saved. Questions refused by a rate limit and the search field's
+photo search are not logged. The page shows 30 days (`lib/assistant-log.ts`,
+`tests/assistant-log.test.ts`).
 
 **Drafting a product from photos.** «Сгенерировать ИИ» in the product drawer (`AiFillButton` →
 `generateProductDraft`, `lib/product-draft-ai.ts`) sends the product's photo, and up to three of its

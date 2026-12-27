@@ -39,6 +39,46 @@ export type Database = {
   }
   public: {
     Tables: {
+      assistant_log: {
+        Row: {
+          answer: string
+          ask_manager: boolean
+          chat_id: string
+          created_at: string
+          failed: boolean
+          id: number
+          kind: string
+          missing: string[]
+          products: string[]
+          question: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer?: string
+          ask_manager?: boolean
+          chat_id: string
+          created_at?: string
+          failed?: boolean
+          id?: never
+          kind: string
+          missing?: string[]
+          products?: string[]
+          question: string
+        }
+        Update: {
+          answer?: string
+          ask_manager?: boolean
+          chat_id?: string
+          created_at?: string
+          failed?: boolean
+          id?: never
+          kind?: string
+          missing?: string[]
+          products?: string[]
+          question?: string
+        }
+        Relationships: []
+      }
       banners: {
         Row: {
           active: boolean
