@@ -17,6 +17,7 @@ const TABS = [
 ];
 
 const SUPERADMIN_TABS = [
+  { label: "Чат ИИ", href: "/admin/assistant" },
   { label: "О сайте", href: "/admin/feedback" },
   { label: "Пользователи", href: "/admin/users" },
 ];
