@@ -75,7 +75,9 @@ function Card({ product, onNavigate }: { product: ListProduct; onNavigate: () =>
 }
 
 export default function AssistantChat({ onNavigate }: { onNavigate: () => void }) {
-  // Kept only here: nothing of a conversation is stored.
+  // Only tells the shop which messages belong together: it says nothing about who wrote them.
+  const [chatId] = useState(() => crypto.randomUUID());
+  // The conversation itself lives only here; the shop keeps a log of questions and answers.
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
@@ -116,7 +118,7 @@ export default function AssistantChat({ onNavigate }: { onNavigate: () => void }
     const text = question.trim();
     if (!text || busy) return;
     setDraft("");
-    const answered = await ask(text, (next) => askAssistant(next.map(toTurn)));
+    const answered = await ask(text, (next) => askAssistant(next.map(toTurn), chatId));
     // The question goes back into the field, ready to be sent again.
     if (!answered) setDraft(text);
   }
@@ -126,6 +128,7 @@ export default function AssistantChat({ onNavigate }: { onNavigate: () => void }
     await ask("Фото", async () => {
       const form = new FormData();
       form.set("photo", await shrinkPhoto(photo));
+      form.set("chat", chatId);
       return sendAssistantPhoto(form);
     });
   }
@@ -184,7 +187,8 @@ export default function AssistantChat({ onNavigate }: { onNavigate: () => void }
           </div>
         )}
         <p className="text-xs text-gray-500">
-          Отвечает ИИ и может ошибаться, не пишите имя и телефон. Наличие и ваш заказ уточняет менеджер в WhatsApp.
+          Отвечает ИИ и может ошибаться, не пишите имя и телефон: вопросы сохраняются, чтобы помощник стал лучше.
+          Наличие и ваш заказ уточняет менеджер в WhatsApp.
         </p>
         {messages.map((m, i) => (
           <div key={i} ref={i === messages.length - 1 && !busy ? lastRef : undefined} className="scroll-mt-4 space-y-2">
