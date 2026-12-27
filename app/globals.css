@@ -99,6 +99,18 @@ select:not([multiple]) {
   padding-bottom: calc(env(safe-area-inset-bottom) + 0.5rem);
 }
 
+/* With the keyboard up iOS lifts the assistant's sheet and shows the page under it, past anything
+   fixed to the sheet or to the screen. So while the customer types there is no page to show. */
+@media (max-width: 767px) {
+  body:has(#assistant-widget textarea:focus) {
+    visibility: hidden;
+  }
+
+  body:has(#assistant-widget textarea:focus) #assistant-widget {
+    visibility: visible;
+  }
+}
+
 @keyframes banner-progress {
   from {
     width: 0%;
